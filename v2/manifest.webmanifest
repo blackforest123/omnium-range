@@ -1,0 +1,26 @@
+{
+  "name": "Omnium Range 2.0 · Mini-Max M510",
+  "short_name": "Omnium 2.0",
+  "description": "Version 2.0: Selbstlernender E-Cargo Reichweitenrechner mit Bike-Profilen, Hin-&-Rückfahrt, Auto-Mix-Strategie und Live-Cockpit.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#F6F2E8",
+  "theme_color": "#F6F2E8",
+  "lang": "de",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
