@@ -179,9 +179,11 @@
     mixBreakdownNote: document.getElementById('mixBreakdownNote'),
     humanPowerSlider: document.getElementById('humanPowerSlider'),
     humanPowerVal: document.getElementById('humanPowerVal'),
+    eqContextLabel: document.getElementById('eqContextLabel'),
     eqTotalW: document.getElementById('eqTotalW'),
     eqMotorW: document.getElementById('eqMotorW'),
     eqHumanW: document.getElementById('eqHumanW'),
+    eqRouteAvg: document.getElementById('eqRouteAvg'),
     powerBarMotor: document.getElementById('powerBarMotor'),
     powerBarHuman: document.getElementById('powerBarHuman'),
 
@@ -483,7 +485,12 @@
     el.humanPowerVal.textContent = `${c.humanPowerW} W`;
 
     const maxCtrlMechW = c.maxControllerAmps * 48 * 0.80;
-    const estMotorW = Math.round(Math.min(c.humanPowerW * modeSpec.factor, modeSpec.maxMechW, maxCtrlMechW));
+    const estMotorW = modeSpec.isDynamic
+      ? Math.round(Math.min(c.humanPowerW * Physics.ASSIST_MODES.sport_plus.factor, Physics.ASSIST_MODES.sport_plus.maxMechW, maxCtrlMechW))
+      : Math.round(Math.min(c.humanPowerW * modeSpec.factor, modeSpec.maxMechW, maxCtrlMechW));
+    if (el.eqContextLabel) {
+      el.eqContextLabel.textContent = modeSpec.isDynamic ? '(Auto-Mix Peak am Berg)' : `(${modeSpec.label} unter ${c.cutoffKmh} km/h)`;
+    }
     updatePowerBar(estMotorW, c.humanPowerW, estMotorW + c.humanPowerW);
 
     el.riderKgSlider.value = c.riderKg;
@@ -894,7 +901,9 @@
     el.kpiWhKm.textContent = `${fmtDe(res.whPerKm, 1)} Wh/km`;
     el.kpiPowerSub.textContent = `Mot ${res.avgMotorW}W + Du ${res.avgHumanW}W`;
 
-    updatePowerBar(res.avgMotorW, res.avgHumanW, res.avgTotalW);
+    if (el.eqRouteAvg) {
+      el.eqRouteAvg.textContent = `Ø auf dieser Route: ${res.avgMotorW} W Motor + ${res.avgHumanW} W Mensch = ${res.avgTotalW} W (inkl. ${state.config.cutoffKmh} km/h & Gefälle)`;
+    }
 
     // Round-trip note
     if (res.isRoundTrip) {

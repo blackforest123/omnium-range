@@ -736,6 +736,8 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; border-radius
 .power-bar-motor { background: var(--yellow); transition: width 0.2s ease; }
 .power-bar-human { background: var(--blue); transition: width 0.2s ease; }
 .eq-footer span { display: inline-flex; align-items: center; gap: 5px; color: var(--ink-muted); }
+.eq-formula small { font-weight: 500; color: var(--ink-soft); }
+.eq-route-avg { margin-top: 8px; padding-top: 7px; border-top: 1px dashed var(--line); font-family: var(--font-mono); font-size: 0.72rem; color: var(--ink-muted); }
 
 /* Switch */
 .switch { position: relative; display: inline-block; width: 48px; height: 28px; flex-shrink: 0; }
