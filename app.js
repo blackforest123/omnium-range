@@ -202,11 +202,38 @@
     attributionControl: true,
   }).setView([47.92, 11.66], 10);
 
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+  const osmStandard = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
-    subdomains: 'abcd',
-    attribution: '&copy; OpenStreetMap &copy; CARTO',
-  }).addTo(map);
+    referrerPolicy: 'no-referrer-when-downgrade',
+    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>',
+  });
+
+  const cycloOsm = L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {
+    maxZoom: 20,
+    subdomains: 'abc',
+    referrerPolicy: 'no-referrer-when-downgrade',
+    attribution: '&copy; OpenStreetMap · <a href="https://www.cyclosm.org/" target="_blank" rel="noopener">CyclOSM</a>',
+  });
+
+  const openTopo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+    maxZoom: 17,
+    subdomains: 'abc',
+    referrerPolicy: 'no-referrer-when-downgrade',
+    attribution: '&copy; OpenStreetMap · <a href="https://opentopomap.org" target="_blank" rel="noopener">OpenTopoMap</a>',
+  });
+
+  osmStandard.addTo(map);
+  L.control
+    .layers(
+      {
+        'Standard (OSM)': osmStandard,
+        'Radkarte (CyclOSM)': cycloOsm,
+        'Topo (Höhenlinien)': openTopo,
+      },
+      null,
+      { position: 'topright', collapsed: true }
+    )
+    .addTo(map);
 
   const routeLayerGroup = L.layerGroup().addTo(map);
   const markersLayerGroup = L.layerGroup().addTo(map);
