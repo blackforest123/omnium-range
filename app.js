@@ -130,9 +130,11 @@
     modeSpecBadge: document.getElementById('modeSpecBadge'),
     humanPowerSlider: document.getElementById('humanPowerSlider'),
     humanPowerVal: document.getElementById('humanPowerVal'),
+    eqContextLabel: document.getElementById('eqContextLabel'),
     eqTotalW: document.getElementById('eqTotalW'),
     eqMotorW: document.getElementById('eqMotorW'),
     eqHumanW: document.getElementById('eqHumanW'),
+    eqRouteAvg: document.getElementById('eqRouteAvg'),
     powerBarMotor: document.getElementById('powerBarMotor'),
     powerBarHuman: document.getElementById('powerBarHuman'),
 
@@ -357,10 +359,12 @@
     el.humanPowerSlider.value = c.humanPowerW;
     el.humanPowerVal.textContent = `${c.humanPowerW} W`;
 
-    // Instant preview of P_gesamt = P_Motor + P_Mensch (updated with route avg when simulated)
     const maxCtrlMechW = c.maxControllerAmps * 48 * 0.80;
     const estMotorW = Math.round(Math.min(c.humanPowerW * modeSpec.factor, modeSpec.maxMechW, maxCtrlMechW));
     const estTotalW = estMotorW + c.humanPowerW;
+    if (el.eqContextLabel) {
+      el.eqContextLabel.textContent = `(${modeSpec.label} unter ${c.cutoffKmh} km/h)`;
+    }
     updatePowerBar(estMotorW, c.humanPowerW, estTotalW);
 
     el.riderKgSlider.value = c.riderKg;
@@ -797,8 +801,9 @@
     el.kpiWhKm.textContent = `${fmtDe(res.whPerKm, 1)} Wh/km`;
     el.kpiPowerSub.textContent = `Mot ${res.avgMotorW}W + Du ${res.avgHumanW}W`;
 
-    // Update live route-weighted Power Bar
-    updatePowerBar(res.avgMotorW, res.avgHumanW, res.avgTotalW);
+    if (el.eqRouteAvg) {
+      el.eqRouteAvg.textContent = `Ø auf dieser Route: ${res.avgMotorW} W Motor + ${res.avgHumanW} W Mensch = ${res.avgTotalW} W (inkl. ${state.config.cutoffKmh} km/h & Gefälle)`;
+    }
 
     // Update Weather Summary with real headwind projection
     const windText =

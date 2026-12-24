@@ -98,9 +98,9 @@
   };
 
   const STOPGO_PRESETS = {
-    rural: { id: 'rural', label: 'Überland', factor: 1.00, speedPenalty: 1.00 },
-    mixed: { id: 'mixed', label: 'Gemischt', factor: 1.08, speedPenalty: 0.94 },
-    city: { id: 'city', label: 'Stadt / Ampeln', factor: 1.18, speedPenalty: 0.86 },
+    rural: { id: 'rural', label: 'Überland', factor: 1.00, speedPenalty: 1.00, stopsPerKm: 0.35 },
+    mixed: { id: 'mixed', label: 'Gemischt', factor: 1.05, speedPenalty: 0.94, stopsPerKm: 1.15 },
+    city: { id: 'city', label: 'Stadt / Ampeln', factor: 1.12, speedPenalty: 0.86, stopsPerKm: 2.40 },
   };
 
   // --- Geospatial Utilities ---
@@ -210,14 +210,14 @@
       maxControllerAmps,
       tempC,
       stopGoSpeedPenalty,
+      stopsPerKm,
     } = params;
 
     const rho = airDensity(tempC);
     const sinA = Math.sin(Math.atan(grade));
     const cosA = Math.cos(Math.atan(grade));
-    const controllerMaxMechW = maxControllerAmps * 48 * 0.80; // 48V * I_max * ~80% eff
+    const controllerMaxMechW = maxControllerAmps * 48 * 0.80;
 
-    // Raw motor capability before speed cutoff
     const uncappedMotorW = Math.min(
       humanPowerW * modeSpec.factor,
       modeSpec.maxMechW,
@@ -225,19 +225,6 @@
     );
 
     const cutoffMs = cutoffKmh / 3.6;
-
-    // Assist taper near Pedelec 25 km/h limit (smooth fade from cutoff-1.2 km/h to cutoff+0.8 km/h)
-    function motorAtSpeed(vMs) {
-      if (grade < -0.025 && vMs > 4.0) {
-        // Coasting downhill: motor drops out
-        return 0;
-      }
-      const vKmh = vMs * 3.6;
-      if (vKmh <= cutoffKmh - 1.2) return uncappedMotorW;
-      if (vKmh >= cutoffKmh + 0.8) return 0;
-      const t = (cutoffKmh + 0.8 - vKmh) / 2.0;
-      return uncappedMotorW * Math.max(0, Math.min(1, t));
-    }
 
     function resistanceForce(vMs) {
       const fGrav = totalMassKg * GRAVITY * sinA;
@@ -247,52 +234,72 @@
       return fGrav + fRoll + fAero;
     }
 
-    // Downhill coasting check
-    const maxSafeDownhillMs = 40 / 3.6; // realistic cargo bike downhill speed cap
-    const fAtFast = resistanceForce(maxSafeDownhillMs);
-    if (grade < -0.02 && fAtFast <= 0) {
+    const maxSafeDownhillMs = 40 / 3.6;
+    if (grade < -0.025 || (grade < -0.015 && resistanceForce(cutoffMs) <= 0)) {
+      let lo = 3.0;
+      let hi = maxSafeDownhillMs;
+      for (let iter = 0; iter < 20; iter++) {
+        const mid = 0.5 * (lo + hi);
+        if (resistanceForce(mid) * mid < 25 * DRIVETRAIN_EFF) lo = mid;
+        else hi = mid;
+      }
+      const vDown = Math.max(4.0, Math.min(maxSafeDownhillMs, 0.5 * (lo + hi)));
       return {
-        speedMs: maxSafeDownhillMs * stopGoSpeedPenalty,
+        speedMs: vDown * stopGoSpeedPenalty,
         motorMechW: 0,
-        motorElecW: 0,
+        motorElecW: 6,
         humanW: 25,
         totalW: 25,
+        accelWhPerKm: 0,
       };
     }
 
-    // Binary search equilibrium speed v where P_available(v) == P_required(v)
-    let lo = 1.4; // ~5 km/h minimum steep climbing speed
-    let hi = 12.5; // ~45 km/h upper bound
-    for (let iter = 0; iter < 26; iter++) {
-      const mid = 0.5 * (lo + hi);
-      const pMotor = motorAtSpeed(mid);
-      const pAvailAtWheel = (humanPowerW + pMotor) * DRIVETRAIN_EFF;
-      const pReq = resistanceForce(mid) * mid;
-      if (pAvailAtWheel > pReq) {
-        lo = mid;
-      } else {
-        hi = mid;
-      }
-    }
+    const fAtCutoff = resistanceForce(cutoffMs);
+    const pReqAtCutoffCrank = fAtCutoff > 0 ? (fAtCutoff * cutoffMs) / DRIVETRAIN_EFF : 0;
 
-    let vMs = Math.max(1.4, Math.min(maxSafeDownhillMs, 0.5 * (lo + hi)));
-    // Slight cap on steep descents where cyclist stops pedaling
-    let motorMechW = motorAtSpeed(vMs);
+    let vMs = cutoffMs;
     let actualHumanW = humanPowerW;
+    let motorMechW = 0;
 
-    if (grade < -0.025) {
+    if (humanPowerW + uncappedMotorW <= pReqAtCutoffCrank) {
+      actualHumanW = humanPowerW;
+      motorMechW = uncappedMotorW;
+      const pAvailWheel = (actualHumanW + motorMechW) * DRIVETRAIN_EFF;
+      let lo = 1.4;
+      let hi = cutoffMs;
+      for (let iter = 0; iter < 24; iter++) {
+        const mid = 0.5 * (lo + hi);
+        if (pAvailWheel > resistanceForce(mid) * mid) lo = mid;
+        else hi = mid;
+      }
+      vMs = Math.max(1.4, Math.min(cutoffMs, 0.5 * (lo + hi)));
+    } else if (humanPowerW < pReqAtCutoffCrank) {
+      vMs = cutoffMs;
+      const idealHumanW = pReqAtCutoffCrank / (1 + modeSpec.factor);
+      const blendedHumanW = 0.60 * idealHumanW + 0.40 * humanPowerW;
+      actualHumanW = Math.min(humanPowerW, Math.max(35, blendedHumanW));
+      motorMechW = Math.max(0, Math.min(uncappedMotorW, pReqAtCutoffCrank - actualHumanW));
+    } else {
+      actualHumanW = humanPowerW;
       motorMechW = 0;
-      actualHumanW = Math.min(humanPowerW, 45);
-    } else if (vMs > cutoffMs && motorMechW < 1) {
-      // Above cutoff purely on human legs
-      motorMechW = 0;
+      const pAvailWheel = actualHumanW * DRIVETRAIN_EFF;
+      let lo = cutoffMs;
+      let hi = maxSafeDownhillMs;
+      for (let iter = 0; iter < 22; iter++) {
+        const mid = 0.5 * (lo + hi);
+        if (pAvailWheel > resistanceForce(mid) * mid) lo = mid;
+        else hi = mid;
+      }
+      vMs = Math.max(cutoffMs, Math.min(maxSafeDownhillMs, 0.5 * (lo + hi)));
     }
 
-    // Electrical draw from 48V battery (+ ~6W baseline for display/lights/controller)
+    const launchV = Math.min(vMs, cutoffMs);
+    const kineticWhPerStop = (0.5 * totalMassKg * launchV * launchV) / 3600;
+    const motorLaunchShare = modeSpec.factor / (1 + modeSpec.factor);
+    const accelWhPerKm = (stopsPerKm || 0) * kineticWhPerStop * motorLaunchShare / 0.74;
+
     const eff = motorEfficiency(motorMechW, vMs);
     const motorElecW = motorMechW > 0 ? motorMechW / eff + 6 : 6;
-
-    // Apply stop-and-go average speed reduction (traffic lights, intersections)
     const effectiveSpeedMs = vMs * stopGoSpeedPenalty;
 
     return {
@@ -301,6 +308,7 @@
       motorElecW,
       humanW: actualHumanW,
       totalW: actualHumanW + motorMechW,
+      accelWhPerKm,
     };
   }
 
@@ -348,6 +356,7 @@
       maxControllerAmps: Number(rawConfig.maxControllerAmps) || 14,
       tempC,
       stopGoSpeedPenalty: stopGoSpec.speedPenalty,
+      stopsPerKm: stopGoSpec.stopsPerKm || 0,
     };
 
     const elevations = smoothElevations(coordinates);
@@ -380,7 +389,9 @@
 
       const solved = solveSegment(grade, headwindMs, segParams, modeSpec);
       const segSec = dM / solved.speedMs;
-      const segWh = (solved.motorElecW * (segSec / 3600)) * stopGoSpec.factor * calibrationFactor;
+      const baseSegWh = solved.motorElecW * (segSec / 3600) * stopGoSpec.factor;
+      const accelSegWh = (solved.accelWhPerKm || 0) * (dM / 1000);
+      const segWh = (baseSegWh + accelSegWh) * calibrationFactor;
 
       totalDistM += dM;
       totalRideSec += segSec;
