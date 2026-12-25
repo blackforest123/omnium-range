@@ -71,9 +71,7 @@
   function saveJson(key, val) {
     try {
       localStorage.setItem(key, JSON.stringify(val));
-    } catch {
-      // ignore
-    }
+    } catch {}
   }
 
   function initConfig() {
@@ -95,6 +93,9 @@
     result: null,
     alternative: null,
     pickMode: null,
+    searchExpanded: false,
+    sheetSnap: 'peek', // 'peek' | 'half' | 'full'
+    layerIdx: 0,
     stopPois: new Map(),
     selectedPois: new Map(),
     loadingRoute: false,
@@ -121,21 +122,14 @@
   refreshLearning();
 
   const el = {
-    errorBanner: document.getElementById('errorBanner'),
-    mapCard: document.getElementById('mapCard'),
+    searchCard: document.getElementById('searchCard'),
+    toggleSearchExpandBtn: document.getElementById('toggleSearchExpandBtn'),
+    searchExpandChevron: document.getElementById('searchExpandChevron'),
+    searchSummaryRoute: document.getElementById('searchSummaryRoute'),
     routeStatusBadge: document.getElementById('routeStatusBadge'),
-    rampBadge: document.getElementById('rampBadge'),
-    mapPickHint: document.getElementById('mapPickHint'),
-    roundTripSplitBadge: document.getElementById('roundTripSplitBadge'),
-    fitBoundsBtn: document.getElementById('fitBoundsBtn'),
-    expandMapBtn: document.getElementById('expandMapBtn'),
-
-    headerDualBtn: document.getElementById('headerDualBtn'),
-    headerDualLabel: document.getElementById('headerDualLabel'),
-    openCockpitTopBtn: document.getElementById('openCockpitTopBtn'),
+    searchExpanded: document.getElementById('searchExpanded'),
     openMenuBtn: document.getElementById('openMenuBtn'),
-    exportGpxBtn: document.getElementById('exportGpxBtn'),
-    openExtMapsMenuBtn: document.getElementById('openExtMapsMenuBtn'),
+    errorBanner: document.getElementById('errorBanner'),
 
     startInput: document.getElementById('startInput'),
     endInput: document.getElementById('endInput'),
@@ -145,11 +139,24 @@
     swapBtn: document.getElementById('swapBtn'),
     pickStartBtn: document.getElementById('pickStartBtn'),
     pickEndBtn: document.getElementById('pickEndBtn'),
-    roundTripChip: document.getElementById('roundTripChip'),
-    routeProfileSelect: document.getElementById('routeProfileSelect'),
     demoRouteSelect: document.getElementById('demoRouteSelect'),
     calcRouteBtn: document.getElementById('calcRouteBtn'),
     calcBtnText: document.getElementById('calcBtnText'),
+
+    roundTripChip: document.getElementById('roundTripChip'),
+    headerDualBtn: document.getElementById('headerDualBtn'),
+    headerDualLabel: document.getElementById('headerDualLabel'),
+    routeProfileSelect: document.getElementById('routeProfileSelect'),
+    rampBadge: document.getElementById('rampBadge'),
+    mapPickHint: document.getElementById('mapPickHint'),
+
+    cycleLayerBtn: document.getElementById('cycleLayerBtn'),
+    fitBoundsBtn: document.getElementById('fitBoundsBtn'),
+
+    bottomSheet: document.getElementById('bottomSheet'),
+    sheetDragZone: document.getElementById('sheetDragZone'),
+    bsScrollBody: document.getElementById('bsScrollBody'),
+    openCockpitTopBtn: document.getElementById('openCockpitTopBtn'),
 
     kpiDuration: document.getElementById('kpiDuration'),
     kpiDurationSub: document.getElementById('kpiDurationSub'),
@@ -160,6 +167,7 @@
     kpiElevSub: document.getElementById('kpiElevSub'),
     kpiWhKm: document.getElementById('kpiWhKm'),
     kpiPowerSub: document.getElementById('kpiPowerSub'),
+    roundTripSplitBadge: document.getElementById('roundTripSplitBadge'),
 
     recommendationBanner: document.getElementById('recommendationBanner'),
     humanPowerSlider: document.getElementById('humanPowerSlider'),
@@ -190,7 +198,7 @@
     readoutGrade: document.getElementById('readoutGrade'),
     readoutSoc: document.getElementById('readoutSoc'),
 
-    // Sheet Controls
+    // Sheet inputs
     profilesRow: document.getElementById('profilesRow'),
     saveProfileBtn: document.getElementById('saveProfileBtn'),
     systemWeightBadge: document.getElementById('systemWeightBadge'),
@@ -224,9 +232,11 @@
     calibrationSlider: document.getElementById('calibrationSlider'),
     calibrationVal: document.getElementById('calibrationVal'),
 
-    // Learning Sheet
+    // Learning & Menu
     learnModal: document.getElementById('learnModal'),
     menuSheet: document.getElementById('menuSheet'),
+    exportGpxBtn: document.getElementById('exportGpxBtn'),
+    openExtMapsMenuBtn: document.getElementById('openExtMapsMenuBtn'),
     learnFactorVal: document.getElementById('learnFactorVal'),
     learnCountVal: document.getElementById('learnCountVal'),
     learnMaeVal: document.getElementById('learnMaeVal'),
@@ -240,7 +250,7 @@
     exportBackupBtn: document.getElementById('exportBackupBtn'),
     importBackupInput: document.getElementById('importBackupInput'),
 
-    // Live Cockpit
+    // Cockpit
     cockpitOverlay: document.getElementById('cockpitOverlay'),
     closeCockpitBtn: document.getElementById('closeCockpitBtn'),
     cockpitArrow: document.getElementById('cockpitArrow'),
@@ -269,7 +279,7 @@
     const m = Math.max(0, Math.round(minutes));
     const h = Math.floor(m / 60);
     const rem = m % 60;
-    return h === 0 ? `${rem} min` : `${h} h ${String(rem).padStart(2, '0')} m`;
+    return h === 0 ? `${rem} min` : `${h} h ${String(rem).padStart(2, '0')} min`;
   }
 
   function fmtDe(num, digits = 1) {
@@ -279,70 +289,221 @@
     });
   }
 
-  function showError(msg) {
+  let snackTimer = null;
+  function showSnackbar(msg, durationMs = 3600) {
+    clearTimeout(snackTimer);
     if (!msg) {
       el.errorBanner.classList.add('hidden');
       el.errorBanner.textContent = '';
-    } else {
-      el.errorBanner.textContent = msg;
-      el.errorBanner.classList.remove('hidden');
+      return;
+    }
+    el.errorBanner.textContent = msg;
+    el.errorBanner.classList.remove('hidden');
+    if (durationMs > 0) {
+      snackTimer = setTimeout(() => el.errorBanner.classList.add('hidden'), durationMs);
     }
   }
 
-  // --- Pop-up Bottom Sheets Controller ---
-  function openSheet(id) {
+  // --- Expandable Floating Google Search Bar ---
+  function setSearchExpanded(open) {
+    state.searchExpanded = open;
+    el.searchCard.classList.toggle('is-expanded', open);
+    el.searchExpanded.classList.toggle('hidden', !open);
+    el.toggleSearchExpandBtn.setAttribute('aria-expanded', String(open));
+    if (open) {
+      setTimeout(() => el.endInput.focus(), 50);
+    }
+  }
+
+  el.toggleSearchExpandBtn.addEventListener('click', () => setSearchExpanded(!state.searchExpanded));
+  el.searchExpandChevron.addEventListener('click', () => setSearchExpanded(!state.searchExpanded));
+
+  // --- Draggable 3-Snap Google-Maps Bottom Sheet ---
+  function setSheetSnap(snap) {
+    state.sheetSnap = snap;
+    el.bottomSheet.style.transform = '';
+    el.bottomSheet.classList.remove('snap-peek', 'snap-half', 'snap-full');
+    el.bottomSheet.classList.add(`snap-${snap}`);
+    document.querySelectorAll('[data-snap]').forEach((b) => {
+      b.classList.toggle('active', b.dataset.snap === snap);
+    });
+    if (snap === 'peek') {
+      el.bsScrollBody.scrollTop = 0;
+    }
+  }
+
+  document.querySelectorAll('[data-snap]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const snap = btn.dataset.snap;
+      setSheetSnap(snap);
+      if (snap === 'full') {
+        setTimeout(() => {
+          el.bsScrollBody.scrollTo({ top: el.bsScrollBody.scrollHeight, behavior: 'smooth' });
+        }, 160);
+      } else if (snap === 'half') {
+        el.bsScrollBody.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    });
+  });
+
+  // Smooth touch & pointer drag physics on handle
+  (function wireSheetDrag() {
+    let dragging = false;
+    let startY = 0;
+    let startTranslatePx = 0;
+    let lastY = 0;
+    let lastTime = 0;
+    let velocity = 0;
+
+    function getSheetMetrics() {
+      const h = el.bottomSheet.getBoundingClientRect().height;
+      const peekPx = Math.max(0, h - 196);
+      const halfPx = h * 0.42;
+      const fullPx = 0;
+      return { h, peekPx, halfPx, fullPx };
+    }
+
+    function onStart(clientY) {
+      if (window.innerWidth >= 960) return;
+      dragging = true;
+      startY = clientY;
+      lastY = clientY;
+      lastTime = performance.now();
+      velocity = 0;
+
+      const m = getSheetMetrics();
+      if (state.sheetSnap === 'peek') startTranslatePx = m.peekPx;
+      else if (state.sheetSnap === 'half') startTranslatePx = m.halfPx;
+      else startTranslatePx = m.fullPx;
+
+      el.bottomSheet.classList.add('is-dragging');
+    }
+
+    function onMove(clientY) {
+      if (!dragging) return;
+      const now = performance.now();
+      const dt = Math.max(1, now - lastTime);
+      velocity = (clientY - lastY) / dt; // px/ms (+ down, - up)
+      lastY = clientY;
+      lastTime = now;
+
+      const m = getSheetMetrics();
+      const next = Math.max(0, Math.min(m.peekPx, startTranslatePx + (clientY - startY)));
+      el.bottomSheet.style.transform = `translateY(${next}px)`;
+    }
+
+    function onEnd() {
+      if (!dragging) return;
+      dragging = false;
+      el.bottomSheet.classList.remove('is-dragging');
+
+      const m = getSheetMetrics();
+      const current = Math.max(0, Math.min(m.peekPx, startTranslatePx + (lastY - startY)));
+
+      // Flick detection
+      if (velocity < -0.45) {
+        setSheetSnap(state.sheetSnap === 'peek' ? 'half' : 'full');
+        return;
+      }
+      if (velocity > 0.45) {
+        setSheetSnap(state.sheetSnap === 'full' ? 'half' : 'peek');
+        return;
+      }
+
+      // Snap to nearest point
+      const dists = [
+        { snap: 'full', d: Math.abs(current - m.fullPx) },
+        { snap: 'half', d: Math.abs(current - m.halfPx) },
+        { snap: 'peek', d: Math.abs(current - m.peekPx) },
+      ].sort((a, b) => a.d - b.d);
+      setSheetSnap(dists[0].snap);
+    }
+
+    el.sheetDragZone.addEventListener('pointerdown', (e) => {
+      el.sheetDragZone.setPointerCapture(e.pointerId);
+      onStart(e.clientY);
+    });
+    el.sheetDragZone.addEventListener('pointermove', (e) => onMove(e.clientY));
+    el.sheetDragZone.addEventListener('pointerup', onEnd);
+    el.sheetDragZone.addEventListener('pointercancel', onEnd);
+
+    // Quick tap on handle cycles Peek -> Half -> Peek
+    el.sheetDragZone.addEventListener('click', () => {
+      if (Math.abs(lastY - startY) < 6) {
+        setSheetSnap(state.sheetSnap === 'peek' ? 'half' : state.sheetSnap === 'half' ? 'full' : 'peek');
+      }
+    });
+  })();
+
+  // --- Modal Pop-up Sheets ---
+  function openModal(id) {
     const target = document.getElementById(id);
     if (target) target.classList.remove('hidden');
   }
 
-  function closeAllSheets() {
-    document.querySelectorAll('.sheet-backdrop').forEach((s) => s.classList.add('hidden'));
+  function closeAllModals() {
+    document.querySelectorAll('.modal-backdrop').forEach((s) => s.classList.add('hidden'));
   }
 
   document.querySelectorAll('[data-open-sheet]').forEach((btn) => {
-    btn.addEventListener('click', () => openSheet(btn.dataset.openSheet));
+    btn.addEventListener('click', () => openModal(btn.dataset.openSheet));
   });
-
   document.querySelectorAll('[data-close-sheet]').forEach((btn) => {
-    btn.addEventListener('click', closeAllSheets);
+    btn.addEventListener('click', closeAllModals);
   });
-
-  document.querySelectorAll('.sheet-backdrop').forEach((backdrop) => {
+  document.querySelectorAll('.modal-backdrop').forEach((backdrop) => {
     backdrop.addEventListener('click', (e) => {
       if (e.target === backdrop) backdrop.classList.add('hidden');
     });
   });
-
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') closeAllSheets();
+    if (e.key === 'Escape') {
+      closeAllModals();
+      setSearchExpanded(false);
+    }
   });
 
-  el.openMenuBtn.addEventListener('click', () => openSheet('menuSheet'));
+  el.openMenuBtn.addEventListener('click', () => openModal('menuSheet'));
 
-  // --- Main Leaflet Map (Free Keyless OSM / CyclOSM / OpenTopoMap) ---
+  // --- Full-Bleed Leaflet Map (Keyless OSM / CyclOSM / OpenTopoMap) ---
   const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([47.92, 11.66], 10);
 
-  const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19,
-    referrerPolicy: 'no-referrer-when-downgrade',
-    attribution: '&copy; OSM',
+  const mapLayers = [
+    {
+      name: 'Standard (OSM)',
+      layer: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        referrerPolicy: 'no-referrer-when-downgrade',
+        attribution: '&copy; OSM',
+      }),
+    },
+    {
+      name: 'Radkarte (CyclOSM)',
+      layer: L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {
+        maxZoom: 20,
+        subdomains: 'abc',
+        referrerPolicy: 'no-referrer-when-downgrade',
+        attribution: '&copy; CyclOSM',
+      }),
+    },
+    {
+      name: 'Topo (Höhenlinien)',
+      layer: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 17,
+        subdomains: 'abc',
+        referrerPolicy: 'no-referrer-when-downgrade',
+        attribution: '&copy; OpenTopoMap',
+      }),
+    },
+  ];
+  mapLayers[0].layer.addTo(map);
+
+  el.cycleLayerBtn.addEventListener('click', () => {
+    map.removeLayer(mapLayers[state.layerIdx].layer);
+    state.layerIdx = (state.layerIdx + 1) % mapLayers.length;
+    mapLayers[state.layerIdx].layer.addTo(map);
+    showSnackbar(`Kartenstil: ${mapLayers[state.layerIdx].name}`, 2000);
   });
-  const cyclo = L.tileLayer('https://{s}.tile-cyclosm.openstreetmap.fr/cyclosm/{z}/{x}/{y}.png', {
-    maxZoom: 20,
-    subdomains: 'abc',
-    referrerPolicy: 'no-referrer-when-downgrade',
-    attribution: '&copy; CyclOSM',
-  });
-  const topo = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-    maxZoom: 17,
-    subdomains: 'abc',
-    referrerPolicy: 'no-referrer-when-downgrade',
-    attribution: '&copy; OpenTopoMap',
-  });
-  osm.addTo(map);
-  L.control
-    .layers({ Standard: osm, Radkarte: cyclo, Topo: topo }, null, { position: 'topright', collapsed: true })
-    .addTo(map);
 
   const routeLayerGroup = L.layerGroup().addTo(map);
   const markersLayerGroup = L.layerGroup().addTo(map);
@@ -389,8 +550,21 @@
     }
   }
 
+  function fitRouteSmart() {
+    if (!state.baseCoordinates || state.baseCoordinates.length < 2) return;
+    const bounds = L.latLngBounds(state.baseCoordinates.map((c) => [c[1], c[0]]));
+    const isDesktop = window.innerWidth >= 960;
+    map.fitBounds(bounds, {
+      paddingTopLeft: isDesktop ? [440, 48] : [22, 128],
+      paddingBottomRight: isDesktop ? [60, 48] : [22, 220],
+    });
+  }
+
   map.on('click', async (ev) => {
-    if (!state.pickMode) return;
+    if (!state.pickMode) {
+      if (state.searchExpanded) setSearchExpanded(false);
+      return;
+    }
     const { lat, lng } = ev.latlng;
     const mode = state.pickMode;
     setPickMode(null);
@@ -408,6 +582,7 @@
       state.end = { label, lat, lon: lng };
       el.endInput.value = label;
     }
+    setSearchExpanded(false);
     fetchAndSimulateRoute();
   });
 
@@ -416,6 +591,8 @@
     el.pickStartBtn.classList.toggle('active', mode === 'start');
     el.pickEndBtn.classList.toggle('active', mode === 'end');
     if (mode) {
+      setSearchExpanded(false);
+      setSheetSnap('peek');
       el.mapPickHint.textContent = mode === 'start' ? 'Tippe für Start (A)' : 'Tippe für Ziel (B)';
       el.mapPickHint.classList.remove('hidden');
       map.getContainer().style.cursor = 'crosshair';
@@ -425,7 +602,7 @@
     }
   }
 
-  // --- Bike Profiles ---
+  // --- Profiles ---
   function renderProfiles() {
     const all = [...Physics.DEFAULT_PROFILES, ...state.customProfiles];
     el.profilesRow.innerHTML = '';
@@ -451,7 +628,7 @@
   }
 
   el.saveProfileBtn.addEventListener('click', () => {
-    const name = window.prompt('Profilname (z. B. „Michaels Bike“ oder „Anhänger“):');
+    const name = window.prompt('Name für dein Bike-/Setup-Profil:');
     if (!name || !name.trim()) return;
     const id = `custom_${Date.now()}`;
     const c = state.config;
@@ -481,6 +658,10 @@
 
     el.startInput.value = state.start.label;
     el.endInput.value = state.end.label;
+    const sShort = state.start.label.split(',')[0];
+    const eShort = state.end.label.split(',')[0];
+    el.searchSummaryRoute.textContent = `${sShort} ${c.roundTrip ? '⇄' : '→'} ${eShort}`;
+
     el.roundTripChip.setAttribute('aria-pressed', String(Boolean(c.roundTrip)));
     el.routeProfileSelect.value = c.routeProfile;
 
@@ -494,28 +675,22 @@
     el.humanPowerSlider.value = c.humanPowerW;
     el.humanPowerVal.textContent = `${c.humanPowerW} W`;
 
-    // Stage power P_gesamt = P_Motor + P_Mensch (updates immediately!)
+    // Stage power P_gesamt = P_Motor + P_Mensch
     const maxCtrlMechW = c.maxControllerAmps * 48 * 0.80;
     const estMotorW = modeSpec.isDynamic
       ? Math.round(Math.min(c.humanPowerW * Physics.ASSIST_MODES.sport_plus.factor, Physics.ASSIST_MODES.sport_plus.maxMechW, maxCtrlMechW))
       : Math.round(Math.min(c.humanPowerW * modeSpec.factor, modeSpec.maxMechW, maxCtrlMechW));
-    el.eqContextLabel.textContent = modeSpec.isDynamic ? '(Mix Peak)' : `(${modeSpec.label})`;
+    el.eqContextLabel.textContent = modeSpec.isDynamic ? '(Auto Peak)' : `(${modeSpec.label})`;
     updatePowerBar(estMotorW, c.humanPowerW, estMotorW + c.humanPowerW);
 
-    // Pop-up Tile Live Summaries
     el.tileBikeSub.textContent = `${fmtDe(sysWeight, 1)} kg · ${TIRE_SHORT[c.tirePreset] || 'Stollen'}`;
-    el.tileBatterySub.textContent = `${totalWh} Wh · ${c.chargerAmps} A · ${c.startSocPct} %`;
+    el.tileBatterySub.textContent = `${totalWh} Wh · ${c.chargerAmps} A · ${c.startSocPct}%`;
     el.tileWeatherSub.textContent = `${Math.round(c.temperatureC)} °C · ${Math.round(c.windSpeedKmh)} km/h · ${c.maxControllerAmps} A`;
 
     const ls = state.learningStats;
-    if (ls.count === 0) {
-      el.learnBtnSub.textContent = '0 Fahrten';
-    } else {
-      const sign = ls.learnedCalibrationPct > 0 ? '+' : '';
-      el.learnBtnSub.textContent = `${ls.count}× · ${sign}${fmtDe(ls.learnedCalibrationPct, 1)} %`;
-    }
+    el.learnBtnSub.textContent =
+      ls.count === 0 ? '0 Fahrten' : `${ls.count}× · ${ls.learnedCalibrationPct > 0 ? '+' : ''}${fmtDe(ls.learnedCalibrationPct, 1)}%`;
 
-    // Sheet inputs
     el.riderKgSlider.value = c.riderKg;
     el.riderKgVal.textContent = `${c.riderKg} kg`;
     el.cargoKgSlider.value = c.cargoKg;
@@ -582,10 +757,10 @@
     const pts = state.result.profilePoints;
     for (let i = 0; i < pts.length - 1; i++) {
       const p1 = pts[i], p2 = pts[i + 1];
-      let color = '#1254C4';
-      if (p2.gradePct > 7) color = '#DC3220';
-      else if (p2.gradePct > 3) color = '#D97706';
-      L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], { color, weight: 5, opacity: 0.92, lineCap: 'round' }).addTo(routeLayerGroup);
+      let color = '#1A73E8';
+      if (p2.gradePct > 7) color = '#D93025';
+      else if (p2.gradePct > 3) color = '#F29900';
+      L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], { color, weight: 5.5, opacity: 0.94, lineCap: 'round' }).addTo(routeLayerGroup);
     }
 
     const baseCoords = state.baseCoordinates;
@@ -596,9 +771,7 @@
       .bindPopup(`<strong>${state.result.isRoundTrip ? 'Wendepunkt' : 'Ziel'}:</strong> ${state.end.label}`).addTo(markersLayerGroup);
 
     renderStopMarkers();
-    if (fitView) {
-      map.fitBounds(L.latLngBounds(baseCoords.map((c) => [c[1], c[0]])), { padding: [30, 30] });
-    }
+    if (fitView) fitRouteSmart();
   }
 
   function renderStopMarkers() {
@@ -629,7 +802,7 @@
     if (!res || !res.profilePoints || res.profilePoints.length < 2) { svg.innerHTML = ''; return; }
 
     const pts = res.profilePoints;
-    const W = 640, H = 200, padL = 34, padR = 32, padT = 14, padB = 24;
+    const W = 640, H = 185, padL = 34, padR = 32, padT = 14, padB = 22;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const maxDist = Math.max(0.1, res.totalDistKm);
     const elevs = pts.map((p) => p.elevM);
@@ -651,41 +824,41 @@
     let turnaroundSvg = '';
     if (res.isRoundTrip && res.turnaroundDistKm) {
       const tx = xOf(res.turnaroundDistKm).toFixed(1);
-      turnaroundSvg = `<line x1="${tx}" y1="${padT}" x2="${tx}" y2="${padT + plotH}" stroke="#D9632B" stroke-width="1.5" stroke-dasharray="3 3" /><text x="${tx}" y="${padT - 3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#D9632B">↺</text>`;
+      turnaroundSvg = `<line x1="${tx}" y1="${padT}" x2="${tx}" y2="${padT + plotH}" stroke="#E37400" stroke-width="1.5" stroke-dasharray="3 3" /><text x="${tx}" y="${padT - 3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#E37400">↺</text>`;
     }
 
     const stopLines = (res.plannedStops || []).map((s) => {
       const sx = xOf(s.distKm).toFixed(1);
-      return `<line x1="${sx}" y1="${padT}" x2="${sx}" y2="${padT + plotH}" stroke="#D97706" stroke-width="1.4" stroke-dasharray="4 3" /><circle cx="${sx}" cy="${ySoc(s.arrivalSocPct).toFixed(1)}" r="4.5" fill="#F5C700" stroke="#161618" stroke-width="1.5" />`;
+      return `<line x1="${sx}" y1="${padT}" x2="${sx}" y2="${padT + plotH}" stroke="#F29900" stroke-width="1.4" stroke-dasharray="4 3" /><circle cx="${sx}" cy="${ySoc(s.arrivalSocPct).toFixed(1)}" r="4.5" fill="#FBBC04" stroke="#202124" stroke-width="1.5" />`;
     }).join('');
 
     let xTicksSvg = '';
     for (let t = 0; t <= 4; t++) {
       const km = (maxDist * t) / 4;
-      xTicksSvg += `<text x="${xOf(km).toFixed(1)}" y="${H - 5}" text-anchor="middle" font-size="9.5" fill="#71717A" font-family="JetBrains Mono, monospace">${fmtDe(km, km >= 20 ? 0 : 1)}</text>`;
+      xTicksSvg += `<text x="${xOf(km).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9.5" fill="#5F6368">${fmtDe(km, km >= 20 ? 0 : 1)} km</text>`;
     }
 
     svg.innerHTML = `
       <defs>
         <linearGradient id="elevFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#161618" stop-opacity="0.20" />
-          <stop offset="100%" stop-color="#161618" stop-opacity="0.02" />
+          <stop offset="0%" stop-color="#5F6368" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="#5F6368" stop-opacity="0.02" />
         </linearGradient>
       </defs>
-      <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="rgba(22,22,24,0.14)" />
+      <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="#DADCE0" />
       <path d="${elevArea}" fill="url(#elevFill)" />
-      <path d="${elevLine}" fill="none" stroke="#52525B" stroke-width="1.5" />
-      <line x1="${padL}" y1="${resY.toFixed(1)}" x2="${padL + plotW}" y2="${resY.toFixed(1)}" stroke="#DC3220" stroke-width="1" stroke-dasharray="4 4" opacity="0.65" />
-      <path d="${socPath}" fill="none" stroke="#1254C4" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="${elevLine}" fill="none" stroke="#80868B" stroke-width="1.4" />
+      <line x1="${padL}" y1="${resY.toFixed(1)}" x2="${padL + plotW}" y2="${resY.toFixed(1)}" stroke="#D93025" stroke-width="1" stroke-dasharray="4 4" opacity="0.6" />
+      <path d="${socPath}" fill="none" stroke="#1A73E8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
       ${turnaroundSvg}
       ${stopLines}
-      <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" font-size="9" fill="#71717A" font-family="JetBrains Mono, monospace">${Math.round(yElevMax)}m</text>
-      <text x="${padL - 4}" y="${padT + plotH}" text-anchor="end" font-size="9" fill="#71717A" font-family="JetBrains Mono, monospace">${Math.round(yElevMin)}m</text>
-      <text x="${padL + plotW + 4}" y="${padT + 4}" text-anchor="start" font-size="9" fill="#1254C4" font-family="JetBrains Mono, monospace">100%</text>
-      <text x="${padL + plotW + 4}" y="${padT + plotH}" text-anchor="start" font-size="9" fill="#DC3220" font-family="JetBrains Mono, monospace">0%</text>
+      <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" font-size="9" fill="#80868B">${Math.round(yElevMax)}m</text>
+      <text x="${padL - 4}" y="${padT + plotH}" text-anchor="end" font-size="9" fill="#80868B">${Math.round(yElevMin)}m</text>
+      <text x="${padL + plotW + 4}" y="${padT + 4}" text-anchor="start" font-size="9" fill="#1A73E8">100%</text>
+      <text x="${padL + plotW + 4}" y="${padT + plotH}" text-anchor="start" font-size="9" fill="#D93025">0%</text>
       ${xTicksSvg}
-      <line id="scrubGuide" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#161618" stroke-width="1.2" opacity="0" />
-      <circle id="scrubDotSoc" cx="${padL}" cy="${padT}" r="4.5" fill="#F5C700" stroke="#161618" stroke-width="1.8" opacity="0" />
+      <line id="scrubGuide" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#202124" stroke-width="1.2" opacity="0" />
+      <circle id="scrubDotSoc" cx="${padL}" cy="${padT}" r="4.5" fill="#1A73E8" stroke="#fff" stroke-width="2" opacity="0" />
     `;
     updateChartReadout(pts[pts.length - 1], false);
   }
@@ -694,8 +867,8 @@
     if (!pt) return;
     el.readoutKm.textContent = `${fmtDe(pt.distKm, 1)} km`;
     el.readoutElev.textContent = `${Math.round(pt.elevM)} m`;
-    el.readoutGrade.textContent = `${pt.gradePct >= 0 ? '+' : ''}${fmtDe(pt.gradePct, 1)} %`;
-    el.readoutSoc.textContent = `${Math.max(0, Math.round(pt.socPct))} %`;
+    el.readoutGrade.textContent = `${pt.gradePct >= 0 ? '+' : ''}${fmtDe(pt.gradePct, 1)}%`;
+    el.readoutSoc.textContent = `${Math.max(0, Math.round(pt.socPct))}%`;
     if (moveMap) setScrubMarker(pt.lat, pt.lon);
   }
 
@@ -716,8 +889,8 @@
     const dot = document.getElementById('scrubDotSoc');
     if (guide && dot) {
       const x = 34 + (closest.distKm / Math.max(0.1, res.totalDistKm)) * 574;
-      const y = 14 + 162 - (Math.max(0, Math.min(100, closest.socPct)) / 100) * 162;
-      guide.setAttribute('x1', x.toFixed(1)); guide.setAttribute('x2', x.toFixed(1)); guide.setAttribute('opacity', '0.75');
+      const y = 14 + 149 - (Math.max(0, Math.min(100, closest.socPct)) / 100) * 149;
+      guide.setAttribute('x1', x.toFixed(1)); guide.setAttribute('x2', x.toFixed(1)); guide.setAttribute('opacity', '0.7');
       dot.setAttribute('cx', x.toFixed(1)); dot.setAttribute('cy', y.toFixed(1)); dot.setAttribute('opacity', '1');
     }
     updateChartReadout(closest, true);
@@ -767,30 +940,30 @@
       card.className = 'stop-item';
       card.innerHTML = `
         <div class="stop-head">
-          <span class="stop-title">Stopp ${stop.index} · km ${fmtDe(stop.distKm, 1)}</span>
-          <span class="mono-badge">${stop.arrivalSocPct}% → ${stop.targetSocPct}%</span>
+          <span>⚡ Stopp ${stop.index} · km ${fmtDe(stop.distKm, 1)}</span>
+          <span>${stop.arrivalSocPct}% → ${stop.targetSocPct}%</span>
         </div>
         <div class="stop-meta-grid">
           <div class="stop-stat"><span>Empfohlen</span><strong>${fmtDuration(stop.chargeMinutes)}</strong></div>
-          <div class="stop-stat"><span>Bis 80 %</span><strong>${fmtDuration(stop.chargeMinTo80)}</strong></div>
-          <div class="stop-stat"><span>Bis 100 %</span><strong>${fmtDuration(stop.chargeMinTo100)}</strong></div>
+          <div class="stop-stat"><span>80 %</span><strong>${fmtDuration(stop.chargeMinTo80)}</strong></div>
+          <div class="stop-stat"><span>100 %</span><strong>${fmtDuration(stop.chargeMinTo100)}</strong></div>
         </div>
       `;
 
       const poiWrap = document.createElement('div');
       poiWrap.className = 'poi-list';
       if (!pois) {
-        poiWrap.innerHTML = `<p class="micro-note">Suche Stationen…</p>`;
+        poiWrap.innerHTML = `<p class="m3-subtext">Suche Stationen…</p>`;
       } else if (pois.length === 0) {
-        poiWrap.innerHTML = `<p class="micro-note">Keine Station im 3,5-km-Umkreis — Café/Gasthof vor Ort nutzen.</p>`;
+        poiWrap.innerHTML = `<p class="m3-subtext">Keine Station im 3,5-km-Umkreis.</p>`;
       } else {
         for (const poi of pois.slice(0, 3)) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = `poi-btn ${selectedPoi && selectedPoi.id === poi.id ? 'selected' : ''}`;
-          const catLabel = poi.category === 'ebike_charger' ? '⚡ E-Bike' : poi.category === 'bike_shop' ? '🔧 Shop' : '☕ Café';
+          const catLabel = poi.category === 'ebike_charger' ? 'E-Bike' : poi.category === 'bike_shop' ? 'Shop' : 'Café';
           btn.innerHTML = `
-            <div><span class="poi-name">${poi.name}</span><span class="poi-detail">${poi.distanceM} m entfernt</span></div>
+            <div><span class="poi-name">${poi.name}</span><span class="poi-detail">${poi.distanceM} m</span></div>
             <span class="poi-tag ${poi.category === 'ebike_charger' ? 'charger' : ''}">${catLabel}</span>
           `;
           btn.addEventListener('click', () => {
@@ -798,6 +971,7 @@
             stop.selectedPoi = poi;
             renderStopsList();
             renderStopMarkers();
+            setSheetSnap('peek');
             map.setView([poi.lat, poi.lon], Math.max(map.getZoom(), 14), { animate: true });
           });
           poiWrap.appendChild(btn);
@@ -819,14 +993,14 @@
     el.kpiDuration.textContent = fmtDuration(res.rideMinutes);
     el.kpiDurationSub.textContent = res.chargeMinutes > 0
       ? `+${fmtDuration(res.chargeMinutes)} Laden`
-      : `Ø ${fmtDe(res.avgSpeedKmh, 1)} km/h`;
+      : `${fmtDe(res.avgSpeedKmh, 1)} km/h`;
 
     if (res.needsCharging) {
-      el.kpiSoc.textContent = `${res.finalSocPct} %`;
-      el.kpiSocSub.textContent = `Ohne Laden ${res.endSocWithoutCharging}%`;
+      el.kpiSoc.textContent = `⚡ ${res.finalSocPct}%`;
+      el.kpiSocSub.textContent = `Ohne ${res.endSocWithoutCharging}%`;
     } else {
-      el.kpiSoc.textContent = `${res.endSocWithoutCharging} %`;
-      el.kpiSocSub.textContent = `RW ~${Math.round(res.estRangeKm)} km`;
+      el.kpiSoc.textContent = `🔋 ${res.endSocWithoutCharging}%`;
+      el.kpiSocSub.textContent = `~${Math.round(res.estRangeKm)} km`;
     }
 
     el.kpiBatteryCard.classList.remove('is-ok', 'is-warn', 'is-low');
@@ -835,14 +1009,13 @@
     else el.kpiBatteryCard.classList.add('is-ok');
 
     el.kpiDist.textContent = `${fmtDe(res.totalDistKm, 1)} km`;
-    el.kpiElevSub.textContent = `↗ ${res.totalAscentM} m · ↘ ${res.totalDescentM} m`;
+    el.kpiElevSub.textContent = `↗ ${res.totalAscentM} m`;
     el.kpiWhKm.textContent = `${fmtDe(res.whPerKm, 1)} Wh/km`;
     el.kpiPowerSub.textContent = `${res.avgMotorW}+${res.avgHumanW} W`;
-
     el.eqRouteAvg.textContent = `Ø Route: ${res.avgMotorW} W Mot + ${res.avgHumanW} W Du = ${res.avgTotalW} W`;
 
     if (res.isRoundTrip) {
-      el.roundTripSplitBadge.textContent = `Hin −${res.outboundUsedPct}% · Rück −${res.returnUsedPct}%`;
+      el.roundTripSplitBadge.textContent = `· −${res.outboundUsedPct}% / −${res.returnUsedPct}%`;
       el.roundTripSplitBadge.classList.remove('hidden');
     } else {
       el.roundTripSplitBadge.classList.add('hidden');
@@ -850,15 +1023,15 @@
 
     if (state.config.assistMode === 'mix' && res.mixBreakdown) {
       const m = res.mixBreakdown;
-      el.mixBreakdownNote.textContent = `⚡ Mix: ${m.ecoPct}% Eco · ${m.tourPct}% Tour · ${m.sportPct}% Sport/Sport+`;
+      el.mixBreakdownNote.textContent = `Auto-Mix: ${m.ecoPct}% Eco · ${m.tourPct}% Tour · ${m.sportPct}% Sport/Sport+`;
       el.mixBreakdownNote.classList.remove('hidden');
     } else {
       el.mixBreakdownNote.classList.add('hidden');
     }
 
     if (res.steepestRamp && res.steepestRamp.gradePct >= 3) {
-      el.rampBadge.textContent = `⛰️ ${fmtDe(res.steepestRamp.gradePct, 1)} %`;
-      el.rampBadge.className = `glass-pill ramp-pill ${res.steepestRamp.status}`;
+      el.rampBadge.textContent = `⛰️ ${fmtDe(res.steepestRamp.gradePct, 1)}%`;
+      el.rampBadge.className = `m3-chip m3-chip-info ${res.steepestRamp.status}`;
       el.rampBadge.classList.remove('hidden');
     } else {
       el.rampBadge.classList.add('hidden');
@@ -876,7 +1049,7 @@
 
     el.exportGpxBtn.disabled = false;
     el.openCockpitTopBtn.disabled = false;
-    el.routeStatusBadge.textContent = `${fmtDe(res.totalDistKm, 1)} km · ↗ ${res.totalAscentM} m`;
+    el.routeStatusBadge.textContent = `${fmtDe(res.totalDistKm, 1)} km · ↗ ${res.totalAscentM} m · ${res.modeSpec.label}`;
 
     renderMap(fitMap);
     renderProfileChart();
@@ -892,8 +1065,8 @@
     if (!res.needsCharging && alt && alt.type === 'mix_savings') {
       banner.classList.add('rec-ok');
       banner.innerHTML = `
-        <div class="rec-copy"><strong>✓ Nonstop (${res.endSocWithoutCharging}%)</strong> · ⚡ Auto-Mix spart +${alt.savedSocPct}%</div>
-        <button type="button" class="rec-action-btn" id="applyTipBtn">⚡ Mix</button>
+        <div class="rec-copy"><strong>Nonstop (${res.endSocWithoutCharging}%)</strong> · Auto spart +${alt.savedSocPct}%</div>
+        <button type="button" class="rec-action-btn" id="applyTipBtn">Auto-Mix</button>
       `;
       document.getElementById('applyTipBtn').addEventListener('click', () => { state.config.assistMode = 'mix'; onConfigChange(false); });
       return;
@@ -902,14 +1075,14 @@
     if (!res.needsCharging) {
       banner.classList.add('rec-ok');
       const remWh = Math.max(0, Math.round((res.endSocWithoutCharging / 100) * res.effectiveCapWh));
-      banner.innerHTML = `<div class="rec-copy"><strong>✓ Nonstop erreichbar</strong> · ${res.endSocWithoutCharging}% Restakku (${remWh} Wh)</div>`;
+      banner.innerHTML = `<div class="rec-copy"><strong>Nonstop erreichbar</strong> · ${res.endSocWithoutCharging}% Rest (${remWh} Wh)</div>`;
       return;
     }
 
     if (alt && (alt.type === 'auto_mix' || alt.type === 'lower_assist')) {
       banner.classList.add('rec-tip');
       banner.innerHTML = `
-        <div class="rec-copy"><strong>Tipp: ${alt.modeLabel}</strong> → nonstop mit ${alt.arrivalSocPct}% (+${alt.extraMinutes} min)</div>
+        <div class="rec-copy"><strong>Tipp: ${alt.modeLabel}</strong> → nonstop mit ${alt.arrivalSocPct}%</div>
         <button type="button" class="rec-action-btn" id="applyTipBtn">${alt.modeLabel}</button>
       `;
       document.getElementById('applyTipBtn').addEventListener('click', () => { state.config.assistMode = alt.modeId; onConfigChange(false); });
@@ -919,7 +1092,7 @@
     if (alt && alt.type === 'dual_battery') {
       banner.classList.add('rec-tip');
       banner.innerHTML = `
-        <div class="rec-copy"><strong>Mit Dual-Akku nonstop</strong> (${alt.arrivalSocPct}% · spart ${fmtDuration(alt.savedChargeMinutes)})</div>
+        <div class="rec-copy"><strong>Mit Dual-Akku nonstop</strong> (${alt.arrivalSocPct}%)</div>
         <button type="button" class="rec-action-btn" id="applyDualTipBtn">Dual an</button>
       `;
       document.getElementById('applyDualTipBtn').addEventListener('click', () => { state.config.dualBattery = true; onConfigChange(false); });
@@ -927,17 +1100,17 @@
     }
 
     banner.classList.add('rec-charge');
-    banner.innerHTML = `<div class="rec-copy"><strong>⚡ ${res.plannedStops.length} Ladestopp</strong> · ca. ${fmtDuration(res.chargeMinutes)} · Ziel ${res.finalSocPct}%</div>`;
+    banner.innerHTML = `<div class="rec-copy"><strong>⚡ ${res.plannedStops.length} Ladestopp</strong> · ${fmtDuration(res.chargeMinutes)} · Ziel ${res.finalSocPct}%</div>`;
   }
 
   // --- Fetch Route & Weather ---
   async function fetchAndSimulateRoute() {
     if (state.loadingRoute) return;
     state.loadingRoute = true;
-    showError('');
+    showSnackbar('');
     el.calcRouteBtn.disabled = true;
-    el.calcBtnText.textContent = '…';
-    el.routeStatusBadge.textContent = 'Routing…';
+    el.calcBtnText.textContent = 'Lädt…';
+    el.routeStatusBadge.textContent = 'Berechne Route…';
     state.stopPois.clear();
     state.selectedPois.clear();
 
@@ -959,23 +1132,24 @@
           }
         } catch {}
       }
+      setSearchExpanded(false);
       runSimulation(true);
     } catch (err) {
-      showError(err.message || 'Route konnte nicht geladen werden.');
+      showSnackbar(err.message || 'Route konnte nicht geladen werden.', 5000);
       el.routeStatusBadge.textContent = 'Fehler';
     } finally {
       state.loadingRoute = false;
       el.calcRouteBtn.disabled = false;
-      el.calcBtnText.textContent = 'Go';
+      el.calcBtnText.textContent = 'Route planen';
     }
   }
 
-  // --- Learning Sheet ---
+  // --- Learning Modal ---
   function openLearningModal(prefillActualSoc = null) {
     refreshLearning();
     const ls = state.learningStats;
     const sign = ls.learnedCalibrationPct > 0 ? '+' : '';
-    el.learnFactorVal.textContent = `${sign}${fmtDe(ls.learnedCalibrationPct, 1)} %`;
+    el.learnFactorVal.textContent = `${sign}${fmtDe(ls.learnedCalibrationPct, 1)}%`;
     el.learnCountVal.textContent = String(ls.count);
     el.learnMaeVal.textContent = ls.maePct !== null ? `±${fmtDe(ls.maePct, 1)}%` : '--';
     el.useLearnedToggle.checked = Boolean(state.config.useLearnedCalibration);
@@ -987,13 +1161,13 @@
       el.logActualEndSocInput.value = prefillActualSoc !== null ? prefillActualSoc : Math.max(0, r.endSocWithoutCharging);
     }
     renderRideLogList();
-    openSheet('learnModal');
+    openModal('learnModal');
   }
 
   function renderRideLogList() {
     el.rideLogList.innerHTML = '';
     if (state.rideLogs.length === 0) {
-      el.rideLogList.innerHTML = `<p class="micro-note">Noch keine Fahrten geloggt.</p>`;
+      el.rideLogList.innerHTML = `<p class="m3-subtext">Noch keine Fahrten geloggt.</p>`;
       return;
     }
     [...state.rideLogs].reverse().forEach((ride) => {
@@ -1065,7 +1239,7 @@
       if (Array.isArray(data.customProfiles)) { state.customProfiles = data.customProfiles; saveJson(STORAGE_PROFILES, state.customProfiles); }
       if (data.config) { state.config = { ...DEFAULT_CONFIG, ...data.config }; saveJson(STORAGE_CFG, state.config); }
       refreshLearning(); syncControlsUI(); runSimulation(false); openLearningModal();
-    } catch { window.alert('Backup ungültig.'); }
+    } catch { showSnackbar('Backup-Datei ungültig.'); }
     e.target.value = '';
   });
 
@@ -1089,10 +1263,8 @@
 
   async function requestWakeLock() {
     if (!('wakeLock' in navigator)) { el.cockpitWakePill.style.opacity = '0.45'; return; }
-    try {
-      state.cockpit.wakeLock = await navigator.wakeLock.request('screen');
-      el.cockpitWakePill.style.opacity = '1';
-    } catch { el.cockpitWakePill.style.opacity = '0.5'; }
+    try { state.cockpit.wakeLock = await navigator.wakeLock.request('screen'); el.cockpitWakePill.style.opacity = '1'; }
+    catch { el.cockpitWakePill.style.opacity = '0.5'; }
   }
 
   function releaseWakeLock() {
@@ -1145,7 +1317,7 @@
       const etaDate = new Date(Date.now() + remSim.rideMinutes * 60000);
       el.ckpiEta.textContent = etaDate.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
       el.ckpiRemMin.textContent = fmtDuration(remSim.rideMinutes);
-      el.ckpiGoalSoc.textContent = `${remSim.endSocWithoutCharging} %`;
+      el.ckpiGoalSoc.textContent = `${remSim.endSocWithoutCharging}%`;
       el.ckpiSocBox.classList.remove('is-ok', 'is-low');
       if (remSim.needsCharging) {
         el.ckpiSocBox.classList.add('is-low');
@@ -1161,7 +1333,8 @@
 
   function startCockpit() {
     if (!state.result || !state.result.coordinates) return;
-    closeAllSheets();
+    closeAllModals();
+    setSearchExpanded(false);
     state.cockpit.active = true;
     state.cockpit.liveSocPct = state.config.startSocPct;
     state.cockpit.follow = true;
@@ -1181,7 +1354,7 @@
       state.cockpit.map.invalidateSize();
       state.cockpit.routeLayer.clearLayers();
       const latlngs = state.result.coordinates.map((c) => [c[1], c[0]]);
-      L.polyline(latlngs, { color: '#1254C4', weight: 6, opacity: 0.92 }).addTo(state.cockpit.routeLayer);
+      L.polyline(latlngs, { color: '#1A73E8', weight: 6, opacity: 0.94 }).addTo(state.cockpit.routeLayer);
       L.marker(latlngs[latlngs.length - 1], { icon: makePinIcon('pin-b', 'B') }).addTo(state.cockpit.routeLayer);
       state.cockpit.map.fitBounds(L.latLngBounds(latlngs), { padding: [26, 26] });
       updateCockpitRemainingForecast();
@@ -1234,7 +1407,7 @@
   el.openCockpitTopBtn.addEventListener('click', startCockpit);
   el.closeCockpitBtn.addEventListener('click', stopCockpit);
   el.cockpitExtMapsBtn.addEventListener('click', openExternalMaps);
-  el.openExtMapsMenuBtn.addEventListener('click', () => { closeAllSheets(); openExternalMaps(); });
+  el.openExtMapsMenuBtn.addEventListener('click', () => { closeAllModals(); openExternalMaps(); });
 
   el.cockpitVoiceBtn.addEventListener('click', () => {
     state.cockpit.voice = !state.cockpit.voice;
@@ -1349,9 +1522,10 @@
   el.swapBtn.addEventListener('click', () => { const t = state.start; state.start = state.end; state.end = t; syncControlsUI(); fetchAndSimulateRoute(); });
   el.pickStartBtn.addEventListener('click', () => setPickMode(state.pickMode === 'start' ? null : 'start'));
   el.pickEndBtn.addEventListener('click', () => setPickMode(state.pickMode === 'end' ? null : 'end'));
+  el.fitBoundsBtn.addEventListener('click', fitRouteSmart);
 
   el.gpsBtn.addEventListener('click', () => {
-    if (!navigator.geolocation) { showError('GPS nicht verfügbar.'); return; }
+    if (!navigator.geolocation) { showSnackbar('GPS nicht verfügbar.'); return; }
     el.gpsBtn.classList.add('active');
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
@@ -1361,26 +1535,17 @@
         state.start = { label, lat, lon };
         el.startInput.value = label;
         el.gpsBtn.classList.remove('active');
+        setSearchExpanded(false);
         fetchAndSimulateRoute();
       },
-      () => { el.gpsBtn.classList.remove('active'); showError('Standortzugriff abgelehnt.'); },
+      () => { el.gpsBtn.classList.remove('active'); showSnackbar('Standortzugriff abgelehnt.'); },
       { enableHighAccuracy: true, timeout: 8000 }
     );
   });
 
-  el.fitBoundsBtn.addEventListener('click', () => {
-    if (state.baseCoordinates && state.baseCoordinates.length > 1) {
-      map.fitBounds(L.latLngBounds(state.baseCoordinates.map((c) => [c[1], c[0]])), { padding: [30, 30] });
-    }
-  });
-  el.expandMapBtn.addEventListener('click', () => {
-    el.mapCard.classList.toggle('expanded');
-    setTimeout(() => map.invalidateSize(), 200);
-  });
-
   el.exportGpxBtn.addEventListener('click', () => {
     if (!state.result) return;
-    closeAllSheets();
+    closeAllModals();
     const xml = Physics.buildGpx(state.baseCoordinates, state.result, {
       startLabel: state.start.label, endLabel: state.end.label, chargerAmps: state.config.chargerAmps,
     });
@@ -1389,6 +1554,10 @@
     const a = document.createElement('a');
     a.href = url; a.download = `omnium-v2-${Math.round(state.result.totalDistKm)}km.gpx`;
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+  });
+
+  window.addEventListener('resize', () => {
+    setTimeout(() => map.invalidateSize(), 150);
   });
 
   if ('serviceWorker' in navigator) {

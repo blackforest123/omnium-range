@@ -2,10 +2,10 @@
 <html lang="de">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Omnium Range 2.0 · Mini-Max M510</title>
-  <meta name="description" content="Minimalistischer E-Cargo Reichweiten-, Höhenprofil- & Live-Cockpit-Rechner für Omnium Mini-Max DIY mit Bafang M510." />
-  <meta name="theme-color" content="#F6F2E8" />
+  <meta name="description" content="Moderner E-Cargo Reichweiten-, Höhenprofil- & Live-Cockpit-Rechner im Google-Maps-Design für Omnium Mini-Max DIY mit Bafang M510." />
+  <meta name="theme-color" content="#FFFFFF" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Omnium 2.0" />
@@ -16,320 +16,338 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="./styles.css?v=203" />
+  <link rel="stylesheet" href="./styles.css?v=204" />
 </head>
 <body>
-  <!-- Minimal Top Bar -->
-  <header class="app-header">
-    <div class="header-inner">
-      <div class="brand">
-        <img src="./icons/icon-192.png" alt="Omnium Logo" class="brand-logo" width="38" height="38" />
-        <div class="brand-copy">
-          <div class="brand-title-row">
-            <h1>Omnium Range</h1>
-            <span class="ver-pill">2.0</span>
+  <!-- FULL-VIEWPORT 100dvh GOOGLE-MAPS-STYLE APP SHELL (ZERO PAGE SCROLL) -->
+  <div class="app-viewport" id="appViewport">
+
+    <!-- FULL-BLEED INTERACTIVE MAP BACKGROUND -->
+    <div id="map" class="map-fullbleed" role="region" aria-label="Interaktive Routenkarte"></div>
+
+    <!-- FLOATING TOP SEARCH & CHIPS OVERLAY (Google Maps Pattern) -->
+    <header class="floating-top" aria-label="Suche und Schnellfilter">
+      <div class="search-card" id="searchCard">
+        <!-- Compact Single-Line Header / Search Toggle -->
+        <div class="search-bar-row">
+          <img src="./icons/icon-192.png" alt="Omnium Logo" class="search-avatar" width="34" height="34" />
+          <button type="button" id="toggleSearchExpandBtn" class="search-summary-btn" aria-expanded="false">
+            <span class="search-summary-route" id="searchSummaryRoute">München → Tegernsee</span>
+            <span class="search-summary-meta" id="routeStatusBadge">Lädt Route…</span>
+          </button>
+          <button type="button" id="searchExpandChevron" class="icon-circle-btn subtle" aria-label="Start &amp; Ziel bearbeiten" title="Start &amp; Ziel bearbeiten">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button type="button" id="openMenuBtn" class="icon-circle-btn subtle" aria-label="Menü" title="Menü &amp; Export">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+          </button>
+        </div>
+
+        <!-- Expandable Start & Ziel Inputs (Clean Material Filled Fields) -->
+        <div class="search-expanded hidden" id="searchExpanded">
+          <div class="m3-input-row">
+            <span class="route-dot dot-start" aria-hidden="true"></span>
+            <div class="autocomplete-box">
+              <label for="startInput" class="sr-only">Start</label>
+              <input type="text" id="startInput" class="m3-field" placeholder="Startpunkt suchen…" autocomplete="off" />
+              <ul id="startSuggestions" class="m3-suggestions hidden" role="listbox"></ul>
+            </div>
+            <button type="button" id="gpsBtn" class="m3-field-btn" title="Mein Standort" aria-label="GPS-Standort">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+            </button>
+            <button type="button" id="pickStartBtn" class="m3-field-btn" title="Auf Karte tippen" aria-label="Start auf Karte tippen">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </button>
+          </div>
+
+          <div class="m3-input-row">
+            <span class="route-dot dot-end" aria-hidden="true"></span>
+            <div class="autocomplete-box">
+              <label for="endInput" class="sr-only">Ziel</label>
+              <input type="text" id="endInput" class="m3-field" placeholder="Zielpunkt suchen…" autocomplete="off" />
+              <ul id="endSuggestions" class="m3-suggestions hidden" role="listbox"></ul>
+            </div>
+            <button type="button" id="swapBtn" class="m3-field-btn" title="Tauschen" aria-label="Start und Ziel tauschen">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            </button>
+            <button type="button" id="pickEndBtn" class="m3-field-btn" title="Auf Karte tippen" aria-label="Ziel auf Karte tippen">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+            </button>
+          </div>
+
+          <div class="search-expanded-footer">
+            <select id="demoRouteSelect" class="m3-select-chip" aria-label="Beispiel-Tour">
+              <option value="">Schnell-Tour wählen</option>
+              <option value="munich">München → Tegernsee</option>
+              <option value="freiburg">Freiburg → Titisee</option>
+              <option value="berlin">Berlin → Potsdam</option>
+            </select>
+            <button type="button" id="calcRouteBtn" class="m3-filled-btn">
+              <span id="calcBtnText">Route planen</span>
+            </button>
           </div>
         </div>
       </div>
 
-      <div class="header-actions">
-        <button type="button" id="headerDualBtn" class="chip-btn" aria-pressed="false" title="Dual-Akku umschalten">
-          <span class="chip-dot"></span>
+      <!-- Horizontal Translucent Google-Maps Filter Chips -->
+      <div class="floating-chips" role="toolbar" aria-label="Schnelloptionen">
+        <button type="button" id="roundTripChip" class="m3-chip" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+          <span>Hin &amp; Zurück</span>
+        </button>
+
+        <button type="button" id="headerDualBtn" class="m3-chip" aria-pressed="false">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
           <span id="headerDualLabel">720 Wh</span>
         </button>
-        <button type="button" id="openCockpitTopBtn" class="pill-dark-btn" disabled title="Live-Cockpit starten">
-          ▶ Live
-        </button>
-        <button type="button" id="openMenuBtn" class="icon-only-btn" aria-label="Menü &amp; Export" title="Menü &amp; Export">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
-        </button>
+
+        <select id="routeProfileSelect" class="m3-chip m3-chip-select" aria-label="Routing-Profil">
+          <option value="trekking">Allround</option>
+          <option value="flat">Flach</option>
+          <option value="fastbike">Schnell</option>
+        </select>
+
+        <span id="rampBadge" class="m3-chip m3-chip-info hidden">⛰️ -- %</span>
+        <span id="mapPickHint" class="m3-chip m3-chip-pick hidden">Tippe auf Karte</span>
       </div>
+
+      <div id="errorBanner" class="m3-snackbar hidden" role="alert"></div>
+    </header>
+
+    <!-- FLOATING MAP FABs (Right Edge, like Google Maps) -->
+    <div class="map-fabs" id="mapFabs">
+      <button type="button" id="cycleLayerBtn" class="m3-fab" title="Kartenstil wechseln" aria-label="Kartenstil wechseln">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+      </button>
+      <button type="button" id="fitBoundsBtn" class="m3-fab" title="Route zentrieren" aria-label="Route zentrieren">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+      </button>
     </div>
-  </header>
 
-  <main class="app-shell">
-    <div id="errorBanner" class="alert-banner hidden" role="alert"></div>
+    <!-- DRAGGABLE GOOGLE-MAPS BOTTOM SHEET (Mobile: 3 Snap States, Desktop: Floating Left Panel) -->
+    <section class="bottom-sheet snap-peek" id="bottomSheet" aria-label="Reichweite und Einstellungen">
+      <!-- Drag Handle Area -->
+      <div class="sheet-drag-zone" id="sheetDragZone" aria-label="Ansicht hoch- oder runterziehen">
+        <div class="drag-pill" aria-hidden="true"></div>
+      </div>
 
-    <!-- HERO: START/ZIEL DIRECTLY ABOVE MAP -->
-    <section class="card hero-map-card" id="mapCard" aria-label="Route und Karte">
-      <div class="route-dock">
-        <div class="route-row">
-          <span class="pin-dot pin-a" aria-hidden="true">A</span>
-          <div class="autocomplete-box">
-            <label for="startInput" class="sr-only">Start</label>
-            <input type="text" id="startInput" placeholder="Startpunkt..." autocomplete="off" />
-            <ul id="startSuggestions" class="suggestions hidden" role="listbox"></ul>
+      <!-- ALWAYS VISIBLE HEADER (Fits iPhone screen with ZERO scrolling in Peek mode!) -->
+      <div class="bs-hero">
+        <div class="bs-hero-left">
+          <div class="bs-primary-line">
+            <strong class="bs-time" id="kpiDuration">--</strong>
+            <span class="bs-soc-badge is-ok" id="kpiBatteryCard">
+              <span id="kpiSoc">-- %</span>
+            </span>
           </div>
-          <button type="button" id="gpsBtn" class="dock-icon-btn" title="GPS-Standort" aria-label="GPS-Standort">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-          </button>
-          <button type="button" id="pickStartBtn" class="dock-icon-btn" title="Start auf Karte tippen" aria-label="Start auf Karte tippen">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          </button>
+          <div class="bs-secondary-line">
+            <span id="kpiDist">-- km</span> ·
+            <span id="kpiElevSub">↗ -- m</span> ·
+            <span id="kpiWhKm">-- Wh/km</span>
+            <span id="roundTripSplitBadge" class="rt-inline hidden"></span>
+          </div>
         </div>
 
-        <div class="route-row">
-          <span class="pin-dot pin-b" aria-hidden="true">B</span>
-          <div class="autocomplete-box">
-            <label for="endInput" class="sr-only">Ziel</label>
-            <input type="text" id="endInput" placeholder="Ziel eingeben..." autocomplete="off" />
-            <ul id="endSuggestions" class="suggestions hidden" role="listbox"></ul>
-          </div>
-          <button type="button" id="swapBtn" class="dock-icon-btn" title="Tauschen" aria-label="Start und Ziel tauschen">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          </button>
-          <button type="button" id="pickEndBtn" class="dock-icon-btn" title="Ziel auf Karte tippen" aria-label="Ziel auf Karte tippen">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          </button>
-        </div>
+        <button type="button" id="openCockpitTopBtn" class="m3-live-fab" disabled>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Start</span>
+        </button>
+      </div>
 
-        <div class="route-chip-bar">
-          <button type="button" id="roundTripChip" class="pill-toggle" aria-pressed="false">🔄 Hin &amp; Zurück</button>
-          <select id="routeProfileSelect" class="pill-select" aria-label="Routing-Profil">
-            <option value="trekking">Allround</option>
-            <option value="flat">Flach</option>
-            <option value="fastbike">Schnell</option>
-          </select>
-          <select id="demoRouteSelect" class="pill-select" aria-label="Schnell-Tour wählen">
-            <option value="">Touren ▾</option>
-            <option value="munich">München → Tegernsee</option>
-            <option value="freiburg">Freiburg → Titisee</option>
-            <option value="berlin">Berlin → Potsdam</option>
-          </select>
-          <button type="button" id="calcRouteBtn" class="go-btn" title="Route berechnen">
-            <span id="calcBtnText">Go</span>
-          </button>
+      <!-- ALWAYS VISIBLE 1-TAP ASSIST STRIP -->
+      <div class="bs-assist-wrap">
+        <div class="m3-segmented-6" id="assistSelector" role="radiogroup" aria-label="Unterstützungsstufe">
+          <button type="button" class="m3-seg" data-mode="eco">Eco</button>
+          <button type="button" class="m3-seg active" data-mode="tour">Tour</button>
+          <button type="button" class="m3-seg" data-mode="sport">Sport</button>
+          <button type="button" class="m3-seg" data-mode="sport_plus">Sport+</button>
+          <button type="button" class="m3-seg" data-mode="boost">Boost</button>
+          <button type="button" class="m3-seg seg-mix" data-mode="mix">Auto</button>
         </div>
       </div>
 
-      <!-- Map Viewport directly below Start/Ziel -->
-      <div class="map-stage">
-        <div id="map" class="map-canvas" role="region" aria-label="Interaktive Routenkarte"></div>
-
-        <div class="map-float-top">
-          <span id="routeStatusBadge" class="glass-pill">Lädt…</span>
-          <span id="rampBadge" class="glass-pill ramp-pill hidden">⛰️ -- %</span>
-          <span id="mapPickHint" class="glass-pill pick-pill hidden">Tippe auf Karte</span>
-        </div>
-
-        <div class="map-float-bottom">
-          <button type="button" id="fitBoundsBtn" class="map-fab" title="Zentrieren" aria-label="Route zentrieren">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-          </button>
-          <button type="button" id="expandMapBtn" class="map-fab" title="Vollbild" aria-label="Karte vergrößern">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-          </button>
-        </div>
+      <!-- QUICK SNAP TABS (Mobile: smooth 1-tap expand without needing to drag!) -->
+      <div class="bs-quick-tabs" id="bsQuickTabs">
+        <button type="button" class="bs-tab-pill active" data-snap="peek">Karte</button>
+        <button type="button" class="bs-tab-pill" data-snap="half">Setup &amp; Power</button>
+        <button type="button" class="bs-tab-pill" data-snap="full">Höhe &amp; Laden</button>
       </div>
 
-      <div class="map-micro-bar">
-        <span><i class="dot dot-blue"></i>Flach</span>
-        <span><i class="dot dot-amber"></i>3–7 %</span>
-        <span><i class="dot dot-red"></i>&gt;7 %</span>
-        <span><i class="dot dot-yellow"></i>Laden</span>
-        <span id="roundTripSplitBadge" class="rt-split hidden"></span>
+      <!-- SMOOTH INNER SHEET CONTENT (Only scrolls inside sheet when expanded!) -->
+      <div class="bs-scroll-body" id="bsScrollBody">
+        <!-- Smart Recommendation Banner -->
+        <div id="recommendationBanner" class="m3-banner hidden" aria-live="polite"></div>
+
+        <!-- 4 Clean Tonal Pop-up Setting Pills (Google Style) -->
+        <div class="m3-tile-grid">
+          <button type="button" class="m3-tile" data-open-sheet="bikeSheet">
+            <span class="m3-tile-icon blue">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg>
+            </span>
+            <span class="m3-tile-text">
+              <strong>Bike &amp; Gewicht</strong>
+              <small id="tileBikeSub">111,5 kg · Stollen</small>
+            </span>
+          </button>
+
+          <button type="button" class="m3-tile" data-open-sheet="batterySheet">
+            <span class="m3-tile-icon green">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><path d="M11 10l-2 2h4l-2 2"/></svg>
+            </span>
+            <span class="m3-tile-text">
+              <strong>Akku &amp; Lader</strong>
+              <small id="tileBatterySub">720 Wh · 5 A</small>
+            </span>
+          </button>
+
+          <button type="button" class="m3-tile" data-open-sheet="weatherSheet">
+            <span class="m3-tile-icon amber">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
+            </span>
+            <span class="m3-tile-text">
+              <strong>Wetter &amp; M510</strong>
+              <small id="tileWeatherSub">15 °C · 14 A</small>
+            </span>
+          </button>
+
+          <button type="button" class="m3-tile" id="openLearnBtn">
+            <span class="m3-tile-icon purple">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+            </span>
+            <span class="m3-tile-text">
+              <strong>Selbstlernen</strong>
+              <small id="learnBtnSub">0 Fahrten</small>
+            </span>
+          </button>
+        </div>
+
+        <!-- Effort & Live Power Split Card (P_gesamt = P_Motor + P_Mensch) -->
+        <div class="m3-card">
+          <div class="m3-card-top">
+            <span class="m3-label">Eigenleistung</span>
+            <span class="m3-value-pill" id="humanPowerVal">145 W</span>
+          </div>
+          <div class="m3-effort-bar" id="humanPresets">
+            <button type="button" class="m3-effort-btn" data-human="80">Locker</button>
+            <button type="button" class="m3-effort-btn active" data-human="145">Moderat</button>
+            <button type="button" class="m3-effort-btn" data-human="230">Ballern</button>
+          </div>
+          <input type="range" id="humanPowerSlider" class="m3-slider" min="50" max="300" step="5" value="145" aria-label="Eigenleistung in Watt" />
+
+          <div class="m3-power-box">
+            <div class="m3-power-head">
+              <span>P<sub>ges</sub> = P<sub>Mot</sub> + P<sub>Du</sub> <em id="eqContextLabel"></em></span>
+              <strong id="eqTotalW">348 W</strong>
+            </div>
+            <div class="m3-power-track" aria-hidden="true">
+              <div class="m3-power-motor" id="powerBarMotor" style="width: 58%"></div>
+              <div class="m3-power-human" id="powerBarHuman" style="width: 42%"></div>
+            </div>
+            <div class="m3-power-sub">
+              <span><i class="pdot pdot-mot"></i>Motor <b id="eqMotorW">203 W</b></span>
+              <span><i class="pdot pdot-hum"></i>Du <b id="eqHumanW">145 W</b></span>
+            </div>
+            <div class="m3-power-avg" id="eqRouteAvg">Ø Route: --</div>
+          </div>
+          <p class="m3-mix-note hidden" id="mixBreakdownNote"></p>
+        </div>
+
+        <!-- Detailed Mini KPI Row -->
+        <div class="m3-mini-stats">
+          <div class="m3-stat-pill"><span>Ø Tempo</span><strong id="kpiDurationSub">-- km/h</strong></div>
+          <div class="m3-stat-pill"><span>Reichweite</span><strong id="kpiSocSub">~-- km</strong></div>
+          <div class="m3-stat-pill"><span>Ø Leistung</span><strong id="kpiPowerSub">-- W</strong></div>
+        </div>
+
+        <!-- Charging Stops (Shown only when needed) -->
+        <div class="m3-card hidden" id="stopsCard">
+          <div class="m3-card-top">
+            <span class="m3-label">Ladestopps</span>
+            <span class="m3-badge-warn" id="stopsCountBadge">1 Stopp</span>
+          </div>
+          <div id="stopsList" class="stops-list"></div>
+        </div>
+
+        <!-- Synchronized Elevation & Battery Profile -->
+        <div class="m3-card">
+          <div class="m3-card-top">
+            <span class="m3-label">Höhe &amp; Akkuverlauf</span>
+            <span class="m3-chart-readout">
+              <span id="readoutKm">0,0 km</span> · <span id="readoutElev">-- m</span> · <span id="readoutGrade">0%</span> · <b id="readoutSoc">--%</b>
+            </span>
+          </div>
+          <div class="chart-wrap" id="chartWrap">
+            <svg id="profileChart" class="profile-svg" viewBox="0 0 640 185" preserveAspectRatio="none" role="img" aria-label="Höhenprofil und Akkukurve"></svg>
+          </div>
+        </div>
       </div>
     </section>
+  </div>
 
-    <!-- RIGHT / LOWER WORKSPACE -->
-    <div class="workspace-col">
-      <!-- 4 Minimal KPI Cards -->
-      <section class="kpi-grid" aria-live="polite" aria-label="Tour-Ergebnis">
-        <article class="kpi-card">
-          <span class="kpi-label">Zeit</span>
-          <strong class="kpi-value" id="kpiDuration">--</strong>
-          <span class="kpi-sub" id="kpiDurationSub">-- km/h</span>
-        </article>
-        <article class="kpi-card" id="kpiBatteryCard">
-          <span class="kpi-label">Ziel-Akku</span>
-          <strong class="kpi-value" id="kpiSoc">-- %</strong>
-          <span class="kpi-sub" id="kpiSocSub">~-- km</span>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">Strecke</span>
-          <strong class="kpi-value" id="kpiDist">-- km</strong>
-          <span class="kpi-sub" id="kpiElevSub">↗ -- m</span>
-        </article>
-        <article class="kpi-card">
-          <span class="kpi-label">Verbrauch</span>
-          <strong class="kpi-value" id="kpiWhKm">-- Wh/km</strong>
-          <span class="kpi-sub" id="kpiPowerSub">-- W</span>
-        </article>
-      </section>
-
-      <!-- Compact Smart Tip Pill -->
-      <div id="recommendationBanner" class="rec-banner hidden" aria-live="polite"></div>
-
-      <!-- Minimal Drive & Power Card (1-Tap Assist + Effort + Live P_gesamt Bar) -->
-      <section class="card drive-card" aria-label="Unterstützung und Leistung">
-        <div class="assist-grid-6" id="assistSelector" role="radiogroup" aria-label="Unterstützungsstufe">
-          <button type="button" class="assist-btn" data-mode="eco">Eco</button>
-          <button type="button" class="assist-btn active" data-mode="tour">Tour</button>
-          <button type="button" class="assist-btn" data-mode="sport">Sport</button>
-          <button type="button" class="assist-btn" data-mode="sport_plus">Sport+</button>
-          <button type="button" class="assist-btn" data-mode="boost">Boost</button>
-          <button type="button" class="assist-btn assist-mix" data-mode="mix">⚡ Mix</button>
-        </div>
-
-        <div class="effort-row">
-          <div class="effort-pills" id="humanPresets">
-            <button type="button" class="seg-pill" data-human="80">Locker</button>
-            <button type="button" class="seg-pill active" data-human="145">Moderat</button>
-            <button type="button" class="seg-pill" data-human="230">Ballern</button>
-          </div>
-          <span class="mono-pill" id="humanPowerVal">145 W</span>
-        </div>
-        <input type="range" id="humanPowerSlider" class="slim-slider" min="50" max="300" step="5" value="145" aria-label="Eigenleistung in Watt" />
-
-        <div class="power-equation">
-          <div class="eq-header">
-            <span class="eq-formula">P<sub>ges</sub> = P<sub>Mot</sub> + P<sub>Du</sub> <small id="eqContextLabel"></small></span>
-            <span class="mono-strong" id="eqTotalW">348 W</span>
-          </div>
-          <div class="power-bar" aria-hidden="true">
-            <div class="power-bar-motor" id="powerBarMotor" style="width: 58%"></div>
-            <div class="power-bar-human" id="powerBarHuman" style="width: 42%"></div>
-          </div>
-          <div class="eq-footer">
-            <span><i class="dot dot-yellow"></i>Motor <strong id="eqMotorW">203 W</strong></span>
-            <span><i class="dot dot-blue"></i>Du <strong id="eqHumanW">145 W</strong></span>
-          </div>
-          <div class="eq-route-avg" id="eqRouteAvg">Ø Route: --</div>
-        </div>
-        <p class="mix-inline hidden" id="mixBreakdownNote"></p>
-      </section>
-
-      <!-- 4 POP-UP SHEET TILES (Minimalist, Zero Wall-of-Text!) -->
-      <section class="sheet-tiles" aria-label="Einstellungen">
-        <button type="button" class="sheet-tile" data-open-sheet="bikeSheet">
-          <span class="tile-ico">🚲</span>
-          <span class="tile-body">
-            <strong>Bike &amp; Setup</strong>
-            <small id="tileBikeSub">111,5 kg · Stollen</small>
-          </span>
-          <span class="tile-chev">›</span>
-        </button>
-
-        <button type="button" class="sheet-tile" data-open-sheet="batterySheet">
-          <span class="tile-ico">🔋</span>
-          <span class="tile-body">
-            <strong>Akku &amp; Lader</strong>
-            <small id="tileBatterySub">720 Wh · 5 A · 100 %</small>
-          </span>
-          <span class="tile-chev">›</span>
-        </button>
-
-        <button type="button" class="sheet-tile" data-open-sheet="weatherSheet">
-          <span class="tile-ico">💨</span>
-          <span class="tile-body">
-            <strong>Wetter &amp; M510</strong>
-            <small id="tileWeatherSub">15 °C · 0 km/h · 14 A</small>
-          </span>
-          <span class="tile-chev">›</span>
-        </button>
-
-        <button type="button" class="sheet-tile" id="openLearnBtn">
-          <span class="tile-ico">🧠</span>
-          <span class="tile-body">
-            <strong>Lernen</strong>
-            <small id="learnBtnSub">0 Fahrten</small>
-          </span>
-          <span class="tile-chev">›</span>
-        </button>
-      </section>
-
-      <!-- Charging Stops Card (Appears cleanly only when stops are needed) -->
-      <section class="card stops-card hidden" id="stopsCard" aria-label="Ladestopps">
-        <div class="card-head">
-          <h2>⚡ Ladestopp-Vorschlag</h2>
-          <span class="badge-pill badge-warn" id="stopsCountBadge">1 Stopp</span>
-        </div>
-        <div id="stopsList" class="stops-list"></div>
-      </section>
-
-      <!-- Minimal Elevation & Battery Profile -->
-      <section class="card chart-card" aria-label="Höhen- und Akkuprofil">
-        <div class="card-head compact">
-          <h2>Höhe &amp; Akku</h2>
-          <div class="chart-readout-inline">
-            <span id="readoutKm">0,0 km</span> ·
-            <span id="readoutElev">-- m</span> ·
-            <span id="readoutGrade">0 %</span> ·
-            <strong id="readoutSoc">-- %</strong>
-          </div>
-        </div>
-        <div class="chart-wrap" id="chartWrap">
-          <svg id="profileChart" class="profile-svg" viewBox="0 0 640 200" preserveAspectRatio="none" role="img" aria-label="Höhenprofil und Akkukurve"></svg>
-        </div>
-      </section>
-    </div>
-  </main>
-
-  <!-- ==================== POP-UP BOTTOM SHEETS ==================== -->
+  <!-- ==================== MATERIAL 3 MODAL POP-UP SHEETS ==================== -->
 
   <!-- Sheet 1: Bike & Setup -->
-  <div id="bikeSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Bike und Setup">
-    <div class="sheet-panel">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2>🚲 Bike &amp; Setup</h2>
-        <span class="mono-badge" id="systemWeightBadge">111,5 kg</span>
-        <button type="button" class="sheet-done-btn" data-close-sheet>Fertig</button>
+  <div id="bikeSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Bike und Gewicht">
+    <div class="m3-dialog">
+      <div class="m3-dialog-handle" aria-hidden="true"></div>
+      <div class="m3-dialog-head">
+        <h2>Bike &amp; Gewicht</h2>
+        <span class="m3-tonal-badge" id="systemWeightBadge">111,5 kg</span>
+        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
       </div>
-
-      <div class="sheet-content">
-        <div class="field-block">
-          <div class="label-row">
-            <span class="field-label">Profile</span>
-            <button type="button" id="saveProfileBtn" class="text-link-btn">+ Speichern</button>
+      <div class="m3-dialog-body">
+        <div class="m3-group">
+          <div class="m3-card-top">
+            <span class="m3-label">Profile</span>
+            <button type="button" id="saveProfileBtn" class="m3-text-btn small">+ Neu speichern</button>
           </div>
-          <div id="profilesRow" class="profiles-row"></div>
+          <div id="profilesRow" class="m3-chip-wrap"></div>
         </div>
 
-        <div class="sliders-2col">
-          <div class="field-block">
-            <div class="label-row"><label for="riderKgSlider" class="field-label">Fahrer</label><span class="mono-val" id="riderKgVal">80 kg</span></div>
-            <input type="range" id="riderKgSlider" min="45" max="135" step="1" value="80" />
+        <div class="m3-2col">
+          <div class="m3-group">
+            <div class="m3-card-top"><label for="riderKgSlider" class="m3-label">Fahrer</label><strong class="m3-num" id="riderKgVal">80 kg</strong></div>
+            <input type="range" id="riderKgSlider" class="m3-slider" min="45" max="135" step="1" value="80" />
           </div>
-          <div class="field-block">
-            <div class="label-row"><label for="cargoKgSlider" class="field-label">Zuladung</label><span class="mono-val" id="cargoKgVal">5 kg</span></div>
-            <input type="range" id="cargoKgSlider" min="0" max="55" step="1" value="5" />
-          </div>
-        </div>
-
-        <div class="field-block">
-          <div class="label-row"><label for="bikeKgSlider" class="field-label">Radgewicht</label><span class="mono-val" id="bikeKgVal">26,5 kg</span></div>
-          <input type="range" id="bikeKgSlider" min="20" max="36" step="0.5" value="26.5" />
-        </div>
-
-        <div class="field-block">
-          <span class="field-label">Reifen</span>
-          <div class="preset-2" id="tirePresets">
-            <button type="button" class="seg-btn active" data-tire="mtb_knobby">MTB Stollen<small>Schwalbe/Maxxis</small></button>
-            <button type="button" class="seg-btn" data-tire="cargo_allround">Big Ben Plus<small>Cargo 55 mm</small></button>
-            <button type="button" class="seg-btn" data-tire="urban_fast">Urban Schnell<small>Contact Urban</small></button>
-            <button type="button" class="seg-btn" data-tire="gravel_wet">Schotter / Nass<small>Hoher Rollwid.</small></button>
+          <div class="m3-group">
+            <div class="m3-card-top"><label for="cargoKgSlider" class="m3-label">Zuladung</label><strong class="m3-num" id="cargoKgVal">5 kg</strong></div>
+            <input type="range" id="cargoKgSlider" class="m3-slider" min="0" max="55" step="1" value="5" />
           </div>
         </div>
 
-        <div class="field-block">
-          <span class="field-label">Front-Rack (Luftwiderstand)</span>
-          <div class="preset-3" id="aeroPresets">
-            <button type="button" class="seg-btn active" data-aero="empty">Leer<small>0,50 m²</small></button>
-            <button type="button" class="seg-btn" data-aero="normal">Beladen<small>0,63 m²</small></button>
-            <button type="button" class="seg-btn" data-aero="bulky">Sperrig<small>0,84 m²</small></button>
+        <div class="m3-group">
+          <div class="m3-card-top"><label for="bikeKgSlider" class="m3-label">Radgewicht</label><strong class="m3-num" id="bikeKgVal">26,5 kg</strong></div>
+          <input type="range" id="bikeKgSlider" class="m3-slider" min="20" max="36" step="0.5" value="26.5" />
+        </div>
+
+        <div class="m3-group">
+          <span class="m3-label">Reifen</span>
+          <div class="m3-2col" id="tirePresets">
+            <button type="button" class="m3-choice active" data-tire="mtb_knobby">MTB Stollen<small>Schwalbe / Maxxis</small></button>
+            <button type="button" class="m3-choice" data-tire="cargo_allround">Big Ben Plus<small>Cargo 55 mm</small></button>
+            <button type="button" class="m3-choice" data-tire="urban_fast">Urban Schnell<small>Contact Urban</small></button>
+            <button type="button" class="m3-choice" data-tire="gravel_wet">Schotter / Nass<small>Hoher Rollwid.</small></button>
           </div>
         </div>
 
-        <div class="field-block">
-          <span class="field-label">Stop-&amp;-Go</span>
-          <div class="preset-3" id="stopGoPresets">
-            <button type="button" class="seg-btn" data-stopgo="rural">Überland</button>
-            <button type="button" class="seg-btn active" data-stopgo="mixed">Gemischt</button>
-            <button type="button" class="seg-btn" data-stopgo="city">Stadt</button>
+        <div class="m3-group">
+          <span class="m3-label">Front-Rack (Aero)</span>
+          <div class="m3-3col" id="aeroPresets">
+            <button type="button" class="m3-choice active" data-aero="empty">Leer<small>0,50 m²</small></button>
+            <button type="button" class="m3-choice" data-aero="normal">Beladen<small>0,63 m²</small></button>
+            <button type="button" class="m3-choice" data-aero="bulky">Sperrig<small>0,84 m²</small></button>
+          </div>
+        </div>
+
+        <div class="m3-group">
+          <span class="m3-label">Stop-&amp;-Go</span>
+          <div class="m3-3col" id="stopGoPresets">
+            <button type="button" class="m3-choice" data-stopgo="rural">Überland</button>
+            <button type="button" class="m3-choice active" data-stopgo="mixed">Gemischt</button>
+            <button type="button" class="m3-choice" data-stopgo="city">Stadt</button>
           </div>
         </div>
       </div>
@@ -337,184 +355,175 @@
   </div>
 
   <!-- Sheet 2: Battery & Charger -->
-  <div id="batterySheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Akku und Ladegerät">
-    <div class="sheet-panel">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2>🔋 Akku &amp; Lader (48V)</h2>
-        <span class="mono-badge" id="batterySummaryBadge">720 Wh</span>
-        <button type="button" class="sheet-done-btn" data-close-sheet>Fertig</button>
+  <div id="batterySheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Akku und Ladegerät">
+    <div class="m3-dialog">
+      <div class="m3-dialog-handle" aria-hidden="true"></div>
+      <div class="m3-dialog-head">
+        <h2>Akku &amp; Lader</h2>
+        <span class="m3-tonal-badge" id="batterySummaryBadge">720 Wh</span>
+        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
       </div>
-
-      <div class="sheet-content">
-        <div class="dual-toggle-row">
+      <div class="m3-dialog-body">
+        <div class="m3-switch-row">
           <div>
             <strong>Dual-Akku-Mode</strong>
-            <p class="micro-note">2 × <span id="singleWhText">720</span> Wh · +4,0 kg</p>
+            <small>2 × <span id="singleWhText">720</span> Wh · +4,0 kg</small>
           </div>
-          <label class="switch" aria-label="Dual-Akku aktivieren">
+          <label class="m3-switch" aria-label="Dual-Akku aktivieren">
             <input type="checkbox" id="dualBatteryToggle" />
-            <span class="switch-track"></span>
+            <span class="m3-switch-track"></span>
           </label>
         </div>
 
-        <div class="field-block">
-          <span class="field-label">Ladegerät</span>
-          <div class="preset-2" id="chargerPresets">
-            <button type="button" class="seg-btn active" data-charger="5">5 A Schnell<small>0→80 % ca. 2,4 h</small></button>
-            <button type="button" class="seg-btn" data-charger="3">3 A Standard<small>0→80 % ca. 4,0 h</small></button>
+        <div class="m3-group">
+          <span class="m3-label">48V Ladegerät</span>
+          <div class="m3-2col" id="chargerPresets">
+            <button type="button" class="m3-choice active" data-charger="5">5 A Schnell<small>0→80 % ca. 2,4 h</small></button>
+            <button type="button" class="m3-choice" data-charger="3">3 A Standard<small>0→80 % ca. 4,0 h</small></button>
           </div>
         </div>
 
-        <div class="field-block">
-          <div class="label-row"><label for="startSocSlider" class="field-label">Start-Akku</label><span class="mono-val" id="startSocVal">100 %</span></div>
-          <input type="range" id="startSocSlider" min="20" max="100" step="5" value="100" />
+        <div class="m3-group">
+          <div class="m3-card-top"><label for="startSocSlider" class="m3-label">Start-Akku</label><strong class="m3-num" id="startSocVal">100 %</strong></div>
+          <input type="range" id="startSocSlider" class="m3-slider" min="20" max="100" step="5" value="100" />
         </div>
 
-        <div class="sliders-2col">
-          <div class="field-block">
-            <div class="label-row"><label for="batteryWhSlider" class="field-label">Einzelakku</label><span class="mono-val" id="batteryWhVal">720 Wh</span></div>
-            <input type="range" id="batteryWhSlider" min="480" max="1000" step="20" value="720" />
+        <div class="m3-2col">
+          <div class="m3-group">
+            <div class="m3-card-top"><label for="batteryWhSlider" class="m3-label">Einzelakku</label><strong class="m3-num" id="batteryWhVal">720 Wh</strong></div>
+            <input type="range" id="batteryWhSlider" class="m3-slider" min="480" max="1000" step="20" value="720" />
           </div>
-          <div class="field-block">
-            <div class="label-row"><label for="reserveSlider" class="field-label">Reserve</label><span class="mono-val" id="reserveVal">15 %</span></div>
-            <input type="range" id="reserveSlider" min="5" max="25" step="1" value="15" />
+          <div class="m3-group">
+            <div class="m3-card-top"><label for="reserveSlider" class="m3-label">Reserve</label><strong class="m3-num" id="reserveVal">15 %</strong></div>
+            <input type="range" id="reserveSlider" class="m3-slider" min="5" max="25" step="1" value="15" />
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Sheet 3: Weather & M510 Tuning -->
-  <div id="weatherSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Wetter und Motor-Feintuning">
-    <div class="sheet-panel">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2>💨 Wetter &amp; M510</h2>
-        <button type="button" class="sheet-done-btn" data-close-sheet>Fertig</button>
+  <!-- Sheet 3: Weather & M510 -->
+  <div id="weatherSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Wetter und Motor">
+    <div class="m3-dialog">
+      <div class="m3-dialog-handle" aria-hidden="true"></div>
+      <div class="m3-dialog-head">
+        <h2>Wetter &amp; M510</h2>
+        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
       </div>
-
-      <div class="sheet-content">
-        <div class="weather-box">
-          <div class="label-row">
+      <div class="m3-dialog-body">
+        <div class="m3-tonal-box">
+          <div class="m3-card-top">
             <strong>Live-Wetter</strong>
-            <label class="inline-check">
+            <label class="m3-switch small-sw" aria-label="Automatisches Wetter">
               <input type="checkbox" id="autoWeatherToggle" checked />
-              <span>Auto</span>
+              <span class="m3-switch-track"></span>
             </label>
           </div>
-          <p class="micro-note" id="weatherSummaryText">Lädt Wetter…</p>
-          <div class="sliders-2col">
-            <div class="field-block">
-              <div class="label-row"><label for="windSlider" class="field-label">Wind</label><span class="mono-val" id="windVal">0 km/h</span></div>
-              <input type="range" id="windSlider" min="0" max="50" step="1" value="0" />
+          <p class="m3-subtext" id="weatherSummaryText">Lädt Wetter…</p>
+          <div class="m3-2col">
+            <div class="m3-group">
+              <div class="m3-card-top"><label for="windSlider" class="m3-label">Wind</label><strong class="m3-num" id="windVal">0 km/h</strong></div>
+              <input type="range" id="windSlider" class="m3-slider" min="0" max="50" step="1" value="0" />
             </div>
-            <div class="field-block">
-              <div class="label-row"><label for="tempSlider" class="field-label">Temp</label><span class="mono-val" id="tempVal">15 °C</span></div>
-              <input type="range" id="tempSlider" min="-5" max="35" step="1" value="15" />
+            <div class="m3-group">
+              <div class="m3-card-top"><label for="tempSlider" class="m3-label">Temp</label><strong class="m3-num" id="tempVal">15 °C</strong></div>
+              <input type="range" id="tempSlider" class="m3-slider" min="-5" max="35" step="1" value="15" />
             </div>
           </div>
         </div>
 
-        <div class="sliders-2col">
-          <div class="field-block">
-            <div class="label-row"><label for="controllerAmpsSlider" class="field-label">M510 Limit</label><span class="mono-val" id="controllerAmpsVal">14 A</span></div>
-            <input type="range" id="controllerAmpsSlider" min="10" max="20" step="1" value="14" />
+        <div class="m3-2col">
+          <div class="m3-group">
+            <div class="m3-card-top"><label for="controllerAmpsSlider" class="m3-label">M510 Limit</label><strong class="m3-num" id="controllerAmpsVal">14 A</strong></div>
+            <input type="range" id="controllerAmpsSlider" class="m3-slider" min="10" max="20" step="1" value="14" />
           </div>
-          <div class="field-block">
-            <div class="label-row"><label for="cutoffSlider" class="field-label">Cutoff</label><span class="mono-val" id="cutoffVal">25 km/h</span></div>
-            <input type="range" id="cutoffSlider" min="25" max="40" step="1" value="25" />
+          <div class="m3-group">
+            <div class="m3-card-top"><label for="cutoffSlider" class="m3-label">Cutoff</label><strong class="m3-num" id="cutoffVal">25 km/h</strong></div>
+            <input type="range" id="cutoffSlider" class="m3-slider" min="25" max="40" step="1" value="25" />
           </div>
         </div>
 
-        <div class="field-block">
-          <div class="label-row"><label for="calibrationSlider" class="field-label">Manuelle Kalibrierung</label><span class="mono-val" id="calibrationVal">0 %</span></div>
-          <input type="range" id="calibrationSlider" min="-20" max="20" step="1" value="0" />
+        <div class="m3-group">
+          <div class="m3-card-top"><label for="calibrationSlider" class="m3-label">Manuelle Kalibrierung</label><strong class="m3-num" id="calibrationVal">0 %</strong></div>
+          <input type="range" id="calibrationSlider" class="m3-slider" min="-20" max="20" step="1" value="0" />
         </div>
       </div>
     </div>
   </div>
 
-  <!-- Sheet 4: Self-Learning & Ride Log -->
-  <div id="learnModal" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Fahrt loggen und Lernen">
-    <div class="sheet-panel">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head">
-        <h2>🧠 Selbstlernen</h2>
-        <button type="button" class="sheet-done-btn" data-close-sheet>Fertig</button>
+  <!-- Sheet 4: Self-Learning -->
+  <div id="learnModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Selbstlernen">
+    <div class="m3-dialog">
+      <div class="m3-dialog-handle" aria-hidden="true"></div>
+      <div class="m3-dialog-head">
+        <h2>Selbstlernen</h2>
+        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
       </div>
-
-      <div class="sheet-content">
-        <div class="learn-summary-box">
-          <div class="learn-stat"><span>Korrektur</span><strong id="learnFactorVal">0,0 %</strong></div>
-          <div class="learn-stat"><span>Fahrten</span><strong id="learnCountVal">0</strong></div>
-          <div class="learn-stat"><span>Ø Fehler</span><strong id="learnMaeVal">--</strong></div>
+      <div class="m3-dialog-body">
+        <div class="m3-3col">
+          <div class="m3-stat-box"><span>Korrektur</span><strong id="learnFactorVal">0,0 %</strong></div>
+          <div class="m3-stat-box"><span>Fahrten</span><strong id="learnCountVal">0</strong></div>
+          <div class="m3-stat-box"><span>Ø Fehler</span><strong id="learnMaeVal">--</strong></div>
         </div>
 
-        <label class="learn-toggle-row">
-          <span>Gelernten Faktor automatisch nutzen</span>
-          <input type="checkbox" id="useLearnedToggle" checked />
-        </label>
+        <div class="m3-switch-row">
+          <span>Gelernten Faktor anwenden</span>
+          <label class="m3-switch small-sw">
+            <input type="checkbox" id="useLearnedToggle" checked />
+            <span class="m3-switch-track"></span>
+          </label>
+        </div>
 
-        <p class="micro-note" id="learnRoutePreview">Route: --</p>
-        <div class="sliders-2col">
-          <div class="field-block">
-            <label for="logStartSocInput" class="field-label">Start-Akku (%)</label>
-            <input type="number" id="logStartSocInput" class="text-input" min="10" max="100" value="100" />
+        <p class="m3-subtext" id="learnRoutePreview">Route: --</p>
+        <div class="m3-2col">
+          <div class="m3-group">
+            <label for="logStartSocInput" class="m3-label">Start-Akku (%)</label>
+            <input type="number" id="logStartSocInput" class="m3-field" min="10" max="100" value="100" />
           </div>
-          <div class="field-block">
-            <label for="logActualEndSocInput" class="field-label">Echter Ziel-Akku (%)</label>
-            <input type="number" id="logActualEndSocInput" class="text-input" min="0" max="100" value="35" />
+          <div class="m3-group">
+            <label for="logActualEndSocInput" class="m3-label">Echter Ziel-Akku (%)</label>
+            <input type="number" id="logActualEndSocInput" class="m3-field" min="0" max="100" value="35" />
           </div>
         </div>
-        <div class="field-block">
-          <input type="text" id="logNoteInput" class="text-input" placeholder="Notiz (optional)…" />
-        </div>
-        <button type="button" id="saveRideLogBtn" class="primary-btn">Fahrt speichern &amp; lernen</button>
+        <input type="text" id="logNoteInput" class="m3-field" placeholder="Notiz (optional)…" />
+        <button type="button" id="saveRideLogBtn" class="m3-filled-btn full">Fahrt speichern &amp; lernen</button>
 
-        <div class="learn-history">
-          <div class="label-row">
-            <span class="field-label">Historie</span>
-            <div class="backup-btns">
-              <button type="button" id="exportBackupBtn" class="text-link-btn">Backup ↓</button>
-              <label class="text-link-btn file-label">Import ↑<input type="file" id="importBackupInput" accept="application/json" class="sr-only" /></label>
-            </div>
+        <div class="m3-divider"></div>
+        <div class="m3-card-top">
+          <span class="m3-label">Historie</span>
+          <div class="m3-inline-links">
+            <button type="button" id="exportBackupBtn" class="m3-text-btn small">Backup ↓</button>
+            <label class="m3-text-btn small file-label">Import ↑<input type="file" id="importBackupInput" accept="application/json" class="sr-only" /></label>
           </div>
-          <div id="rideLogList" class="ride-log-list"></div>
         </div>
+        <div id="rideLogList" class="ride-log-list"></div>
       </div>
     </div>
   </div>
 
-  <!-- Sheet 5: Overflow Menu (GPX, Install, v1 Link) -->
-  <div id="menuSheet" class="sheet-backdrop hidden" role="dialog" aria-modal="true" aria-label="Menü">
-    <div class="sheet-panel">
-      <div class="sheet-handle" aria-hidden="true"></div>
-      <div class="sheet-head">
+  <!-- Sheet 5: Overflow Menu -->
+  <div id="menuSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Menü">
+    <div class="m3-dialog">
+      <div class="m3-dialog-handle" aria-hidden="true"></div>
+      <div class="m3-dialog-head">
         <h2>Omnium Range 2.0</h2>
-        <button type="button" class="sheet-done-btn" data-close-sheet>Fertig</button>
+        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
       </div>
-      <div class="sheet-content menu-list">
-        <button type="button" id="exportGpxBtn" class="menu-item-btn" disabled>
-          <span>📥 Route &amp; Ladestopps als GPX laden</span>
-        </button>
-        <button type="button" id="openExtMapsMenuBtn" class="menu-item-btn">
-          <span>🗺️ Ziel in Apple / Google Maps öffnen</span>
-        </button>
-        <a href="../" class="menu-item-btn link-btn">
-          <span>↩️ Zur klassischen Version 1.0</span>
-        </a>
-        <div class="install-tip-box">
-          <strong>Als App aufs Handy:</strong>
-          <span>iPhone: Safari → Teilen → „Zum Home-Bildschirm“ · Android: Chrome → ⋮ → „App installieren“</span>
+      <div class="m3-dialog-body">
+        <button type="button" id="exportGpxBtn" class="m3-list-btn" disabled>Route &amp; Ladestopps als GPX laden</button>
+        <button type="button" id="openExtMapsMenuBtn" class="m3-list-btn">Ziel in Apple / Google Maps öffnen</button>
+        <a href="../" class="m3-list-btn">Zur klassischen Version 1.0 wechseln</a>
+        <div class="m3-tonal-box">
+          <strong>Als App installieren</strong>
+          <p class="m3-subtext">iPhone: Safari → Teilen → „Zum Home-Bildschirm“ · Android: Chrome → ⋮ → „App installieren“</p>
         </div>
-        <p class="footer-credit">© OpenStreetMap · BRouter · Open-Meteo</p>
+        <p class="m3-credit">Karten © OpenStreetMap · BRouter · Open-Meteo</p>
       </div>
     </div>
   </div>
 
   <!-- ==================== FULLSCREEN LIVE COCKPIT ==================== -->
-  <div id="cockpitOverlay" class="cockpit-overlay hidden" role="dialog" aria-modal="true" aria-label="Live-Cockpit Navigation">
+  <div id="cockpitOverlay" class="cockpit-overlay hidden" role="dialog" aria-modal="true" aria-label="Live-Cockpit">
     <div class="cockpit-top">
       <div class="maneuver-box">
         <div class="maneuver-arrow" id="cockpitArrow">↑</div>
@@ -524,19 +533,19 @@
         </div>
       </div>
       <div class="cockpit-top-actions">
-        <button type="button" id="cockpitVoiceBtn" class="cockpit-mini-btn" aria-pressed="true" title="Sprache">🔊</button>
-        <button type="button" id="cockpitWakePill" class="cockpit-mini-btn" title="Display wach">☀️</button>
-        <button type="button" id="closeCockpitBtn" class="cockpit-mini-btn danger" aria-label="Schließen">✕</button>
+        <button type="button" id="cockpitVoiceBtn" class="cockpit-icon-btn" aria-pressed="true" title="Sprache">🔊</button>
+        <button type="button" id="cockpitWakePill" class="cockpit-icon-btn" title="Display wach">☀️</button>
+        <button type="button" id="closeCockpitBtn" class="cockpit-icon-btn danger" aria-label="Schließen">✕</button>
       </div>
     </div>
 
     <div class="cockpit-map-wrap">
       <div id="cockpitMap" class="cockpit-map"></div>
       <div class="cockpit-map-float">
-        <button type="button" id="cockpitFollowBtn" class="cockpit-float-btn active">📍 Folgen</button>
-        <button type="button" id="cockpitExtMapsBtn" class="cockpit-float-btn">🗺️ Maps</button>
+        <button type="button" id="cockpitFollowBtn" class="m3-chip active">📍 Folgen</button>
+        <button type="button" id="cockpitExtMapsBtn" class="m3-chip">🗺️ Maps</button>
       </div>
-      <div id="cockpitStatusToast" class="cockpit-toast hidden"></div>
+      <div id="cockpitStatusToast" class="m3-snackbar cockpit-toast hidden"></div>
     </div>
 
     <div class="cockpit-deck">
@@ -548,10 +557,10 @@
       </div>
 
       <div class="cockpit-sync-bar">
-        <span class="sync-label">Display-Akku:</span>
+        <span class="m3-label">Display-Akku</span>
         <div class="sync-stepper">
           <button type="button" id="liveSocMinusBtn" class="step-btn">−5 %</button>
-          <strong id="liveSocVal" class="mono-strong">100 %</strong>
+          <strong id="liveSocVal">100 %</strong>
           <button type="button" id="liveSocPlusBtn" class="step-btn">+5 %</button>
         </div>
       </div>
@@ -561,16 +570,16 @@
           <button type="button" class="cmode-btn" data-cmode="eco">Eco</button>
           <button type="button" class="cmode-btn" data-cmode="tour">Tour</button>
           <button type="button" class="cmode-btn" data-cmode="sport">Sport</button>
-          <button type="button" class="cmode-btn" data-cmode="mix">⚡Mix</button>
+          <button type="button" class="cmode-btn" data-cmode="mix">Auto</button>
         </div>
-        <button type="button" id="cockpitFinishLearnBtn" class="cockpit-finish-btn">🏁 Lernen</button>
+        <button type="button" id="cockpitFinishLearnBtn" class="m3-filled-btn">Beenden</button>
       </div>
     </div>
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="./physics.js?v=203"></script>
-  <script src="./api.js?v=203"></script>
-  <script src="./app.js?v=203"></script>
+  <script src="./physics.js?v=204"></script>
+  <script src="./api.js?v=204"></script>
+  <script src="./app.js?v=204"></script>
 </body>
 </html>
