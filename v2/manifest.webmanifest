@@ -1,13 +1,13 @@
 {
-  "name": "Omnium Range 2.0 · Mini-Max M510",
-  "short_name": "Omnium 2.0",
-  "description": "Version 2.0: Selbstlernender E-Cargo Reichweitenrechner mit Bike-Profilen, Hin-&-Rückfahrt, Auto-Mix-Strategie und Live-Cockpit.",
+  "name": "Monte 26 · E-Cargo Reichweite & Routing",
+  "short_name": "Monte 26",
+  "description": "Monte 26: Selbstlernender E-Cargo Reichweiten-, Radweg- & Gravel-Planer mit Lieblingsorten, Cloud-Sync & OLED-Live-Cockpit.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#F6F2E8",
-  "theme_color": "#F6F2E8",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "lang": "de",
   "icons": [
     {

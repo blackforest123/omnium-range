@@ -1495,7 +1495,7 @@
     }, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `omnium-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    a.href = url; a.download = `monte26-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   });
 
@@ -1852,7 +1852,7 @@
     const blob = new Blob([xml], { type: 'application/gpx+xml' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url; a.download = `omnium-v2-${Math.round(state.result.totalDistKm)}km.gpx`;
+    a.href = url; a.download = `monte26-${Math.round(state.result.totalDistKm)}km.gpx`;
     document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
   });
 
@@ -2222,7 +2222,7 @@
     el.syncRidesCount.textContent = String(state.rideLogs.length);
 
     if (user) {
-      const initial = ((user.displayName || user.email || 'O').trim()[0] || 'O').toUpperCase();
+      const initial = ((user.displayName || user.email || 'M').trim()[0] || 'M').toUpperCase();
       el.openAccountBtn.classList.add('is-signed-in');
       el.accountAvatarText.textContent = initial;
       el.accountSyncDot.classList.remove('hidden');

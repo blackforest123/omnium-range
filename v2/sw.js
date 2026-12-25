@@ -1,4 +1,4 @@
-const CACHE_NAME = 'omnium-range-v2-app-6';
+const CACHE_NAME = 'omnium-range-v2-app-7';
 const STATIC_ASSETS = [
   './',
   './index.html',

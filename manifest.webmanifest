@@ -1,9 +1,8 @@
 {
-  "name": "Omnium Range · Mini-Max M510",
-  "short_name": "Omnium Range",
-  "description": "E-Cargo Reichweiten-, Höhen- & Ladestopp-Rechner für Omnium Mini-Max DIY mit Bafang M510.",
+  "name": "Monte 26 · E-Cargo Reichweitenrechner (v1)",
+  "short_name": "Monte 26 v1",
+  "description": "Monte 26: E-Cargo Reichweiten-, Höhen- & Ladestopp-Rechner.",
   "start_url": "./",
-  "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
   "background_color": "#F6F2E8",
