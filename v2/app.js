@@ -142,7 +142,8 @@
     alternative: null,
     pickMode: null,
     searchExpanded: false,
-    sheetSnap: 'peek',
+    activeTab: 'map',
+    showRangeRing: true,
     layerIdx: 0,
     stopPois: new Map(),
     selectedPois: new Map(),
@@ -177,7 +178,10 @@
   refreshLearning();
 
   const el = {
+    appViewport: document.getElementById('appViewport'),
     themeColorMeta: document.getElementById('themeColorMeta'),
+    quickCargoToggle: document.getElementById('quickCargoToggle'),
+    quickCargoLabel: document.getElementById('quickCargoLabel'),
     searchCard: document.getElementById('searchCard'),
     toggleSearchExpandBtn: document.getElementById('toggleSearchExpandBtn'),
     searchExpandChevron: document.getElementById('searchExpandChevron'),
@@ -204,7 +208,6 @@
     calcRouteBtn: document.getElementById('calcRouteBtn'),
     calcBtnText: document.getElementById('calcBtnText'),
 
-    openPlacesChip: document.getElementById('openPlacesChip'),
     roundTripChip: document.getElementById('roundTripChip'),
     headerDualBtn: document.getElementById('headerDualBtn'),
     headerDualLabel: document.getElementById('headerDualLabel'),
@@ -216,15 +219,18 @@
     mapPickHint: document.getElementById('mapPickHint'),
 
     cycleLayerBtn: document.getElementById('cycleLayerBtn'),
+    toggleRangeRingBtn: document.getElementById('toggleRangeRingBtn'),
     fitBoundsBtn: document.getElementById('fitBoundsBtn'),
     themeFabBtn: document.getElementById('themeFabBtn'),
     themeFabIcon: document.getElementById('themeFabIcon'),
 
     bottomSheet: document.getElementById('bottomSheet'),
-    sheetDragZone: document.getElementById('sheetDragZone'),
     bsScrollBody: document.getElementById('bsScrollBody'),
     openCockpitTopBtn: document.getElementById('openCockpitTopBtn'),
 
+    cargoImpactPill: document.getElementById('cargoImpactPill'),
+    segmentedBatteryBar: document.getElementById('segmentedBatteryBar'),
+    kpiRemWh: document.getElementById('kpiRemWh'),
     kpiDuration: document.getElementById('kpiDuration'),
     kpiDurationSub: document.getElementById('kpiDurationSub'),
     kpiBatteryCard: document.getElementById('kpiBatteryCard'),
@@ -259,9 +265,6 @@
     powerBarHuman: document.getElementById('powerBarHuman'),
     mixBreakdownNote: document.getElementById('mixBreakdownNote'),
 
-    tileBikeSub: document.getElementById('tileBikeSub'),
-    tileBatterySub: document.getElementById('tileBatterySub'),
-    tileWeatherSub: document.getElementById('tileWeatherSub'),
     openLearnBtn: document.getElementById('openLearnBtn'),
     learnBtnSub: document.getElementById('learnBtnSub'),
 
@@ -300,10 +303,7 @@
     syncNowBtn: document.getElementById('syncNowBtn'),
     authSignOutBtn: document.getElementById('authSignOutBtn'),
 
-    // Places & Tours Sheet
-    placesSheet: document.getElementById('placesSheet'),
-    placesTabContent: document.getElementById('placesTabContent'),
-    toursTabContent: document.getElementById('toursTabContent'),
+    // Places & Tours Pane
     placesList: document.getElementById('placesList'),
     newPlaceNameInput: document.getElementById('newPlaceNameInput'),
     newPlaceAddrInput: document.getElementById('newPlaceAddrInput'),
@@ -317,7 +317,7 @@
     resetDefaultToursBtn: document.getElementById('resetDefaultToursBtn'),
     toursList: document.getElementById('toursList'),
 
-    // Sheet inputs
+    // Bike & Battery inputs
     profilesRow: document.getElementById('profilesRow'),
     saveProfileBtn: document.getElementById('saveProfileBtn'),
     systemWeightBadge: document.getElementById('systemWeightBadge'),
@@ -358,7 +358,7 @@
     supportBox: document.getElementById('supportBox'),
     supportLinkBtn: document.getElementById('supportLinkBtn'),
     openAccountMenuBtn: document.getElementById('openAccountMenuBtn'),
-    openPlacesMenuBtn: document.getElementById('openPlacesMenuBtn'),
+    openLearnMenuBtn: document.getElementById('openLearnMenuBtn'),
     openAboutMenuBtn: document.getElementById('openAboutMenuBtn'),
     exportGpxBtn: document.getElementById('exportGpxBtn'),
     openExtMapsMenuBtn: document.getElementById('openExtMapsMenuBtn'),
@@ -451,124 +451,61 @@
   el.toggleSearchExpandBtn.addEventListener('click', () => setSearchExpanded(!state.searchExpanded));
   el.searchExpandChevron.addEventListener('click', () => setSearchExpanded(!state.searchExpanded));
 
-  // --- Draggable 3-Snap Google-Maps Bottom Sheet ---
-  function setSheetSnap(snap) {
-    state.sheetSnap = snap;
-    el.bottomSheet.style.transform = '';
-    el.bottomSheet.classList.remove('snap-peek', 'snap-half', 'snap-full');
-    el.bottomSheet.classList.add(`snap-${snap}`);
-    document.querySelectorAll('[data-snap]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.snap === snap);
+  // --- 4-Tab Editorial Bottom Dock Navigation ---
+  function setActiveTab(tab) {
+    const valid = ['map', 'battery', 'routes', 'bike'].includes(tab) ? tab : 'map';
+    state.activeTab = valid;
+    el.appViewport.dataset.activeTab = valid;
+    document.querySelectorAll('[data-dock-tab]').forEach((b) => {
+      const isAct = b.dataset.dockTab === valid;
+      b.classList.toggle('active', isAct);
+      if (isAct) b.setAttribute('aria-current', 'page');
+      else b.removeAttribute('aria-current');
     });
-    if (snap === 'peek') {
+    if (valid === 'map') {
+      setTimeout(() => map.invalidateSize(), 60);
+    } else if (valid === 'routes') {
+      const sShort = state.start.label.split(',')[0];
+      const eShort = state.end.label.split(',')[0];
+      const prof = PROFILE_LABELS[state.config.routeProfile] || '';
+      el.saveTourPreview.textContent = `${sShort} ${state.config.roundTrip ? '⇄' : '→'} ${eShort} · ${prof}`;
+      if (!el.newTourNameInput.value.trim()) {
+        el.newTourNameInput.placeholder = `${sShort} → ${eShort}`;
+      }
+      el.bsScrollBody.scrollTop = 0;
+    } else {
       el.bsScrollBody.scrollTop = 0;
     }
   }
 
-  document.querySelectorAll('[data-snap]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const snap = btn.dataset.snap;
-      setSheetSnap(snap);
-      if (snap === 'full') {
-        setTimeout(() => {
-          el.bsScrollBody.scrollTo({ top: el.bsScrollBody.scrollHeight, behavior: 'smooth' });
-        }, 160);
-      } else if (snap === 'half') {
-        el.bsScrollBody.scrollTo({ top: 0, behavior: 'smooth' });
-      }
-    });
+  // Compatibility helper for calls that previously snapped the sheet
+  function setSheetSnap(snap) {
+    if (snap === 'peek') setActiveTab('map');
+    else setActiveTab('battery');
+  }
+
+  document.querySelectorAll('[data-dock-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => setActiveTab(btn.dataset.dockTab));
   });
 
-  // Smooth touch & pointer drag physics on handle
-  (function wireSheetDrag() {
-    let dragging = false;
-    let startY = 0;
-    let startTranslatePx = 0;
-    let lastY = 0;
-    let lastTime = 0;
-    let velocity = 0;
-
-    function getSheetMetrics() {
-      const h = el.bottomSheet.getBoundingClientRect().height;
-      const peekPx = Math.max(0, h - 196);
-      const halfPx = h * 0.42;
-      const fullPx = 0;
-      return { h, peekPx, halfPx, fullPx };
+  // Top Bar Quick Profile Toggle: Alltag (5 kg) <-> Cargo Load (+25 kg)
+  el.quickCargoToggle.addEventListener('click', () => {
+    const isHeavy = state.config.cargoKg >= 15;
+    if (isHeavy) {
+      state.config.cargoKg = 5;
+      state.config.aeroPreset = 'empty';
+      state.config.activeProfileId = 'omnium_alltag';
+      showSnackbar('Profil: Alltag (5 kg · Rack leer)', 2000);
+    } else {
+      state.config.cargoKg = 25;
+      state.config.aeroPreset = 'normal';
+      state.config.activeProfileId = 'omnium_einkauf';
+      showSnackbar('Profil: Cargo-Last (+25 kg · Beladen)', 2000);
     }
+    onConfigChange(false);
+  });
 
-    function onStart(clientY) {
-      if (window.innerWidth >= 960) return;
-      dragging = true;
-      startY = clientY;
-      lastY = clientY;
-      lastTime = performance.now();
-      velocity = 0;
-
-      const m = getSheetMetrics();
-      if (state.sheetSnap === 'peek') startTranslatePx = m.peekPx;
-      else if (state.sheetSnap === 'half') startTranslatePx = m.halfPx;
-      else startTranslatePx = m.fullPx;
-
-      el.bottomSheet.classList.add('is-dragging');
-    }
-
-    function onMove(clientY) {
-      if (!dragging) return;
-      const now = performance.now();
-      const dt = Math.max(1, now - lastTime);
-      velocity = (clientY - lastY) / dt; // px/ms (+ down, - up)
-      lastY = clientY;
-      lastTime = now;
-
-      const m = getSheetMetrics();
-      const next = Math.max(0, Math.min(m.peekPx, startTranslatePx + (clientY - startY)));
-      el.bottomSheet.style.transform = `translateY(${next}px)`;
-    }
-
-    function onEnd() {
-      if (!dragging) return;
-      dragging = false;
-      el.bottomSheet.classList.remove('is-dragging');
-
-      const m = getSheetMetrics();
-      const current = Math.max(0, Math.min(m.peekPx, startTranslatePx + (lastY - startY)));
-
-      // Flick detection
-      if (velocity < -0.45) {
-        setSheetSnap(state.sheetSnap === 'peek' ? 'half' : 'full');
-        return;
-      }
-      if (velocity > 0.45) {
-        setSheetSnap(state.sheetSnap === 'full' ? 'half' : 'peek');
-        return;
-      }
-
-      // Snap to nearest point
-      const dists = [
-        { snap: 'full', d: Math.abs(current - m.fullPx) },
-        { snap: 'half', d: Math.abs(current - m.halfPx) },
-        { snap: 'peek', d: Math.abs(current - m.peekPx) },
-      ].sort((a, b) => a.d - b.d);
-      setSheetSnap(dists[0].snap);
-    }
-
-    el.sheetDragZone.addEventListener('pointerdown', (e) => {
-      el.sheetDragZone.setPointerCapture(e.pointerId);
-      onStart(e.clientY);
-    });
-    el.sheetDragZone.addEventListener('pointermove', (e) => onMove(e.clientY));
-    el.sheetDragZone.addEventListener('pointerup', onEnd);
-    el.sheetDragZone.addEventListener('pointercancel', onEnd);
-
-    // Quick tap on handle cycles Peek -> Half -> Peek
-    el.sheetDragZone.addEventListener('click', () => {
-      if (Math.abs(lastY - startY) < 6) {
-        setSheetSnap(state.sheetSnap === 'peek' ? 'half' : state.sheetSnap === 'half' ? 'full' : 'peek');
-      }
-    });
-  })();
-
-  // --- Modal Pop-up Sheets ---
+  // --- Overlay Modals ---
   function openModal(id) {
     const target = document.getElementById(id);
     if (target) target.classList.remove('hidden');
@@ -597,17 +534,19 @@
   });
 
   el.openMenuBtn.addEventListener('click', () => openModal('menuSheet'));
+  el.openLearnMenuBtn.addEventListener('click', () => { closeAllModals(); openLearningModal(); });
 
-  // --- Full-Bleed Leaflet Map (Keyless OSM / CyclOSM / OpenTopoMap) ---
+  // --- Editorial Topographic Leaflet Map (OpenTopoMap / CyclOSM / OSM) ---
   const map = L.map('map', { zoomControl: false, attributionControl: true }).setView([47.92, 11.66], 10);
 
   const mapLayers = [
     {
-      name: 'Standard (OSM)',
-      layer: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-        maxZoom: 19,
+      name: 'Topo (Höhenlinien)',
+      layer: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
+        maxZoom: 17,
+        subdomains: 'abc',
         referrerPolicy: 'no-referrer-when-downgrade',
-        attribution: '&copy; OSM',
+        attribution: '&copy; OpenTopoMap · OSM',
       }),
     },
     {
@@ -616,16 +555,15 @@
         maxZoom: 20,
         subdomains: 'abc',
         referrerPolicy: 'no-referrer-when-downgrade',
-        attribution: '&copy; CyclOSM',
+        attribution: '&copy; CyclOSM · OSM',
       }),
     },
     {
-      name: 'Topo (Höhenlinien)',
-      layer: L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-        maxZoom: 17,
-        subdomains: 'abc',
+      name: 'Standard (OSM)',
+      layer: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
         referrerPolicy: 'no-referrer-when-downgrade',
-        attribution: '&copy; OpenTopoMap',
+        attribution: '&copy; OSM',
       }),
     },
   ];
@@ -638,17 +576,27 @@
     showSnackbar(`Kartenstil: ${mapLayers[state.layerIdx].name}`, 2000);
   });
 
+  const rangeRingGroup = L.layerGroup().addTo(map);
   const routeLayerGroup = L.layerGroup().addTo(map);
   const markersLayerGroup = L.layerGroup().addTo(map);
   const stopLayerGroup = L.layerGroup().addTo(map);
   let scrubMarker = null;
 
+  el.toggleRangeRingBtn.addEventListener('click', () => {
+    state.showRangeRing = !state.showRangeRing;
+    el.toggleRangeRingBtn.classList.toggle('active', state.showRangeRing);
+    el.toggleRangeRingBtn.setAttribute('aria-pressed', String(state.showRangeRing));
+    renderMap(false);
+    showSnackbar(state.showRangeRing ? 'Reichweitenring eingeblendet' : 'Reichweitenring ausgeblendet', 1800);
+  });
+
   function makePinIcon(cls, text) {
+    const isDot = cls === 'pin-a';
     return L.divIcon({
       className: '',
       html: `<div class="custom-pin ${cls}"><span>${text}</span></div>`,
-      iconSize: [28, 28],
-      iconAnchor: [14, 28],
+      iconSize: isDot ? [22, 22] : [26, 26],
+      iconAnchor: isDot ? [11, 11] : [13, 26],
     });
   }
 
@@ -656,8 +604,8 @@
     return L.divIcon({
       className: '',
       html: `<div class="charge-pin" title="Ladestopp ${num}">⚡</div>`,
-      iconSize: [30, 30],
-      iconAnchor: [15, 15],
+      iconSize: [28, 28],
+      iconAnchor: [14, 14],
     });
   }
 
@@ -676,7 +624,7 @@
     if (!scrubMarker) {
       scrubMarker = L.marker([lat, lon], {
         zIndexOffset: 1000,
-        icon: L.divIcon({ className: '', html: '<div class="scrub-pin"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }),
+        icon: L.divIcon({ className: '', html: '<div class="scrub-pin"></div>', iconSize: [15, 15], iconAnchor: [8, 8] }),
       }).addTo(map);
     } else {
       scrubMarker.setLatLng([lat, lon]);
@@ -686,10 +634,9 @@
   function fitRouteSmart() {
     if (!state.baseCoordinates || state.baseCoordinates.length < 2) return;
     const bounds = L.latLngBounds(state.baseCoordinates.map((c) => [c[1], c[0]]));
-    const isDesktop = window.innerWidth >= 960;
     map.fitBounds(bounds, {
-      paddingTopLeft: isDesktop ? [440, 48] : [22, 128],
-      paddingBottomRight: isDesktop ? [60, 48] : [22, 220],
+      paddingTopLeft: [26, 98],
+      paddingBottomRight: [56, 62],
     });
   }
 
@@ -818,13 +765,13 @@
     el.eqContextLabel.textContent = modeSpec.isDynamic ? '(Auto Peak)' : `(${modeSpec.label})`;
     updatePowerBar(estMotorW, c.humanPowerW, estMotorW + c.humanPowerW);
 
-    el.tileBikeSub.textContent = `${fmtDe(sysWeight, 1)} kg · ${TIRE_SHORT[c.tirePreset] || 'Stollen'}`;
-    el.tileBatterySub.textContent = `${totalWh} Wh · ${c.chargerAmps} A · ${c.startSocPct}%`;
-    el.tileWeatherSub.textContent = `${Math.round(c.temperatureC)} °C · ${Math.round(c.windSpeedKmh)} km/h · ${c.maxControllerAmps} A`;
+    const isHeavyCargo = c.cargoKg >= 15;
+    el.quickCargoToggle.setAttribute('aria-pressed', String(isHeavyCargo));
+    el.quickCargoLabel.textContent = isHeavyCargo ? `Cargo +${c.cargoKg} kg` : 'Alltag';
 
     const ls = state.learningStats;
     el.learnBtnSub.textContent =
-      ls.count === 0 ? '0 Fahrten' : `${ls.count}× · ${ls.learnedCalibrationPct > 0 ? '+' : ''}${fmtDe(ls.learnedCalibrationPct, 1)}%`;
+      ls.count === 0 ? '0 Fahrten' : `${ls.count}× (${ls.learnedCalibrationPct > 0 ? '+' : ''}${fmtDe(ls.learnedCalibrationPct, 1)}%)`;
 
     el.riderKgSlider.value = c.riderKg;
     el.riderKgVal.textContent = `${c.riderKg} kg`;
@@ -836,7 +783,7 @@
 
     el.dualBatteryToggle.checked = c.dualBattery;
     el.headerDualBtn.setAttribute('aria-pressed', String(c.dualBattery));
-    el.headerDualLabel.textContent = c.dualBattery ? `${totalWh} Wh Dual` : `${totalWh} Wh`;
+    el.headerDualLabel.textContent = c.dualBattery ? `${totalWh} Dual` : `${totalWh} Wh`;
     el.batterySummaryBadge.textContent = `${totalWh} Wh · ${Math.round(totalWh / 48)} Ah`;
     el.singleWhText.textContent = String(c.batteryWh);
 
@@ -882,25 +829,70 @@
     el.powerBarHuman.style.width = `${100 - motorPct}%`;
   }
 
-  // --- Map Rendering ---
+  // --- Map Rendering (MONTE 26 Editorial Cartography + Reachable Range Rings) ---
   function renderMap(fitView = false) {
+    rangeRingGroup.clearLayers();
     routeLayerGroup.clearLayers();
     markersLayerGroup.clearLayers();
     stopLayerGroup.clearLayers();
     if (!state.result || !state.result.coordinates || state.result.coordinates.length < 2) return;
 
+    const baseCoords = state.baseCoordinates;
+    const s = baseCoords[0], e = baseCoords[baseCoords.length - 1];
+
+    // Shaded Reachable-Range Ring in Warmes Ocker (#C48B3F) + Dashed Reserve Boundary (#B55336)
+    if (state.showRangeRing && Number.isFinite(state.result.estRangeKm) && state.result.estRangeKm > 1) {
+      const roadToAir = 0.72; // Realistic straight-line radius from road range
+      const fullRadiusM = Math.max(1500, Math.round(state.result.estRangeKm * roadToAir * 1000));
+      const resFrac = Math.max(0.15, 1 - (state.config.reserveSocPct || 15) / 100);
+      const reserveRadiusM = Math.max(1000, Math.round(fullRadiusM * resFrac * (state.config.roundTrip ? 0.5 : 1)));
+
+      L.circle([s[1], s[0]], {
+        radius: fullRadiusM,
+        color: '#C48B3F',
+        weight: 1.8,
+        opacity: 0.78,
+        fillColor: '#C48B3F',
+        fillOpacity: 0.11,
+        interactive: false,
+      }).addTo(rangeRingGroup);
+
+      L.circle([s[1], s[0]], {
+        radius: reserveRadiusM,
+        color: '#B55336',
+        weight: 1.6,
+        opacity: 0.72,
+        dashArray: '6 6',
+        fill: false,
+        interactive: false,
+      }).addTo(rangeRingGroup);
+    }
+
+    // Crisp Naturpapier Casing under Bold Rost-Terrakotta Route Path
+    const fullLatLngs = state.result.profilePoints.map((p) => [p.lat, p.lon]);
+    L.polyline(fullLatLngs, {
+      color: '#F4EFE6',
+      weight: 8.2,
+      opacity: 0.88,
+      lineCap: 'round',
+      lineJoin: 'round',
+    }).addTo(routeLayerGroup);
+
     const pts = state.result.profilePoints;
     for (let i = 0; i < pts.length - 1; i++) {
       const p1 = pts[i], p2 = pts[i + 1];
-      let color = '#1A73E8';
-      if (p2.gradePct > 7) color = '#D93025';
-      else if (p2.gradePct > 3) color = '#F29900';
-      L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], { color, weight: 5.5, opacity: 0.94, lineCap: 'round' }).addTo(routeLayerGroup);
+      let color = '#B55336'; // Primary Rost-Terrakotta
+      if (p2.gradePct > 7.5) color = '#8C2D19'; // Steep peak crimson-rust
+      else if (p2.gradePct > 4) color = '#C48B3F'; // Climb ochre accent
+      L.polyline([[p1.lat, p1.lon], [p2.lat, p2.lon]], {
+        color,
+        weight: 4.8,
+        opacity: 0.96,
+        lineCap: 'round',
+      }).addTo(routeLayerGroup);
     }
 
-    const baseCoords = state.baseCoordinates;
-    const s = baseCoords[0], e = baseCoords[baseCoords.length - 1];
-    L.marker([s[1], s[0]], { icon: makePinIcon('pin-a', state.result.isRoundTrip ? 'A⇄' : 'A') })
+    L.marker([s[1], s[0]], { icon: makePinIcon('pin-a', state.result.isRoundTrip ? '⇄' : 'A') })
       .bindPopup(`<strong>Start:</strong> ${state.start.label}`).addTo(markersLayerGroup);
     L.marker([e[1], e[0]], { icon: makePinIcon(state.result.isRoundTrip ? 'pin-turn' : 'pin-b', state.result.isRoundTrip ? '↺' : 'B') })
       .bindPopup(`<strong>${state.result.isRoundTrip ? 'Wendepunkt' : 'Ziel'}:</strong> ${state.end.label}`).addTo(markersLayerGroup);
@@ -930,14 +922,21 @@
     }
   }
 
-  // --- Elevation & Battery Chart ---
+  // --- Compact Dual-Layer Elevation & Battery Drain Chart (MONTE 26 Palette) ---
   function renderProfileChart() {
     const svg = el.profileChart;
     const res = state.result;
     if (!res || !res.profilePoints || res.profilePoints.length < 2) { svg.innerHTML = ''; return; }
 
+    const isDark = document.documentElement.dataset.theme === 'dark';
+    const cSlate = isDark ? '#9AA8A1' : '#233542';
+    const cForest = isDark ? '#87B89B' : '#243B32';
+    const cTerra = isDark ? '#D87052' : '#B55336';
+    const cOchre = isDark ? '#D9A255' : '#C48B3F';
+    const cAxis = isDark ? 'rgba(244,239,230,0.16)' : 'rgba(35,53,66,0.18)';
+
     const pts = res.profilePoints;
-    const W = 640, H = 185, padL = 34, padR = 32, padT = 14, padB = 22;
+    const W = 640, H = 150, padL = 34, padR = 32, padT = 12, padB = 20;
     const plotW = W - padL - padR, plotH = H - padT - padB;
     const maxDist = Math.max(0.1, res.totalDistKm);
     const elevs = pts.map((p) => p.elevM);
@@ -953,47 +952,59 @@
     const elevPathPts = pts.map((p) => `${xOf(p.distKm).toFixed(1)},${yElev(p.elevM).toFixed(1)}`);
     const elevArea = `M ${padL},${padT + plotH} L ${elevPathPts.join(' L ')} L ${(padL + plotW).toFixed(1)},${padT + plotH} Z`;
     const elevLine = `M ${elevPathPts.join(' L ')}`;
+
+    // Highlight steep elevation peaks in Rost-Terrakotta
+    let steepPeaksSvg = '';
+    for (let i = 0; i < pts.length - 1; i++) {
+      if (pts[i + 1].gradePct >= 5.5) {
+        steepPeaksSvg += `<line x1="${xOf(pts[i].distKm).toFixed(1)}" y1="${yElev(pts[i].elevM).toFixed(1)}" x2="${xOf(pts[i + 1].distKm).toFixed(1)}" y2="${yElev(pts[i + 1].elevM).toFixed(1)}" stroke="${cTerra}" stroke-width="2.4" stroke-linecap="round" />`;
+      }
+    }
+
     const socPath = `M ${pts.map((p) => `${xOf(p.distKm).toFixed(1)},${ySoc(p.socPct).toFixed(1)}`).join(' L ')}`;
     const resY = ySoc(state.config.reserveSocPct);
 
     let turnaroundSvg = '';
     if (res.isRoundTrip && res.turnaroundDistKm) {
       const tx = xOf(res.turnaroundDistKm).toFixed(1);
-      turnaroundSvg = `<line x1="${tx}" y1="${padT}" x2="${tx}" y2="${padT + plotH}" stroke="#E37400" stroke-width="1.5" stroke-dasharray="3 3" /><text x="${tx}" y="${padT - 3}" text-anchor="middle" font-size="9.5" font-weight="700" fill="#E37400">↺</text>`;
+      turnaroundSvg = `<line x1="${tx}" y1="${padT}" x2="${tx}" y2="${padT + plotH}" stroke="${cOchre}" stroke-width="1.4" stroke-dasharray="3 3" /><text x="${tx}" y="${padT - 2}" text-anchor="middle" font-size="9.5" font-weight="700" fill="${cOchre}">↺</text>`;
     }
 
     const stopLines = (res.plannedStops || []).map((s) => {
       const sx = xOf(s.distKm).toFixed(1);
-      return `<line x1="${sx}" y1="${padT}" x2="${sx}" y2="${padT + plotH}" stroke="#F29900" stroke-width="1.4" stroke-dasharray="4 3" /><circle cx="${sx}" cy="${ySoc(s.arrivalSocPct).toFixed(1)}" r="4.5" fill="#FBBC04" stroke="#202124" stroke-width="1.5" />`;
+      return `<line x1="${sx}" y1="${padT}" x2="${sx}" y2="${padT + plotH}" stroke="${cOchre}" stroke-width="1.4" stroke-dasharray="4 3" /><circle cx="${sx}" cy="${ySoc(s.arrivalSocPct).toFixed(1)}" r="4.5" fill="${cOchre}" stroke="${cSlate}" stroke-width="1.5" />`;
     }).join('');
 
     let xTicksSvg = '';
     for (let t = 0; t <= 4; t++) {
       const km = (maxDist * t) / 4;
-      xTicksSvg += `<text x="${xOf(km).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9.5" fill="#5F6368">${fmtDe(km, km >= 20 ? 0 : 1)} km</text>`;
+      xTicksSvg += `<text x="${xOf(km).toFixed(1)}" y="${H - 4}" text-anchor="middle" font-size="9.5" fill="${cSlate}" opacity="0.72">${fmtDe(km, km >= 20 ? 0 : 1)} km</text>`;
     }
+
+    const socStroke = res.needsCharging ? cTerra : cForest;
 
     svg.innerHTML = `
       <defs>
         <linearGradient id="elevFill" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#5F6368" stop-opacity="0.22" />
-          <stop offset="100%" stop-color="#5F6368" stop-opacity="0.02" />
+          <stop offset="0%" stop-color="${cSlate}" stop-opacity="0.20" />
+          <stop offset="100%" stop-color="${cSlate}" stop-opacity="0.02" />
         </linearGradient>
       </defs>
-      <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="#DADCE0" />
+      <line x1="${padL}" y1="${padT + plotH}" x2="${padL + plotW}" y2="${padT + plotH}" stroke="${cAxis}" />
       <path d="${elevArea}" fill="url(#elevFill)" />
-      <path d="${elevLine}" fill="none" stroke="#80868B" stroke-width="1.4" />
-      <line x1="${padL}" y1="${resY.toFixed(1)}" x2="${padL + plotW}" y2="${resY.toFixed(1)}" stroke="#D93025" stroke-width="1" stroke-dasharray="4 4" opacity="0.6" />
-      <path d="${socPath}" fill="none" stroke="#1A73E8" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+      <path d="${elevLine}" fill="none" stroke="${cSlate}" stroke-width="1.3" opacity="0.58" />
+      ${steepPeaksSvg}
+      <line x1="${padL}" y1="${resY.toFixed(1)}" x2="${padL + plotW}" y2="${resY.toFixed(1)}" stroke="${cTerra}" stroke-width="1.1" stroke-dasharray="4 4" opacity="0.72" />
+      <path d="${socPath}" fill="none" stroke="${socStroke}" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
       ${turnaroundSvg}
       ${stopLines}
-      <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" font-size="9" fill="#80868B">${Math.round(yElevMax)}m</text>
-      <text x="${padL - 4}" y="${padT + plotH}" text-anchor="end" font-size="9" fill="#80868B">${Math.round(yElevMin)}m</text>
-      <text x="${padL + plotW + 4}" y="${padT + 4}" text-anchor="start" font-size="9" fill="#1A73E8">100%</text>
-      <text x="${padL + plotW + 4}" y="${padT + plotH}" text-anchor="start" font-size="9" fill="#D93025">0%</text>
+      <text x="${padL - 4}" y="${padT + 4}" text-anchor="end" font-size="9" fill="${cSlate}" opacity="0.72">${Math.round(yElevMax)}m</text>
+      <text x="${padL - 4}" y="${padT + plotH}" text-anchor="end" font-size="9" fill="${cSlate}" opacity="0.72">${Math.round(yElevMin)}m</text>
+      <text x="${padL + plotW + 4}" y="${padT + 4}" text-anchor="start" font-size="9" fill="${cForest}" font-weight="700">100%</text>
+      <text x="${padL + plotW + 4}" y="${padT + plotH}" text-anchor="start" font-size="9" fill="${cTerra}" font-weight="700">0%</text>
       ${xTicksSvg}
-      <line id="scrubGuide" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#202124" stroke-width="1.2" opacity="0" />
-      <circle id="scrubDotSoc" cx="${padL}" cy="${padT}" r="4.5" fill="#1A73E8" stroke="#fff" stroke-width="2" opacity="0" />
+      <line id="scrubGuide" x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="${cSlate}" stroke-width="1.2" opacity="0" />
+      <circle id="scrubDotSoc" cx="${padL}" cy="${padT}" r="4.5" fill="${cTerra}" stroke="#F4EFE6" stroke-width="2" opacity="0" />
     `;
     updateChartReadout(pts[pts.length - 1], false);
   }
@@ -1024,7 +1035,7 @@
     const dot = document.getElementById('scrubDotSoc');
     if (guide && dot) {
       const x = 34 + (closest.distKm / Math.max(0.1, res.totalDistKm)) * 574;
-      const y = 14 + 149 - (Math.max(0, Math.min(100, closest.socPct)) / 100) * 149;
+      const y = 12 + 118 - (Math.max(0, Math.min(100, closest.socPct)) / 100) * 118;
       guide.setAttribute('x1', x.toFixed(1)); guide.setAttribute('x2', x.toFixed(1)); guide.setAttribute('opacity', '0.7');
       dot.setAttribute('cx', x.toFixed(1)); dot.setAttribute('cy', y.toFixed(1)); dot.setAttribute('opacity', '1');
     }
@@ -1195,18 +1206,43 @@
       ? `+${fmtDuration(res.chargeMinutes)} Laden`
       : `${fmtDe(res.avgSpeedKmh, 1)} km/h`;
 
+    const displaySoc = res.needsCharging ? res.finalSocPct : res.endSocWithoutCharging;
+    const remWh = Math.max(0, Math.round((Math.max(0, displaySoc) / 100) * res.effectiveCapWh));
+    el.kpiRemWh.textContent = `${remWh} Wh`;
+
     if (res.needsCharging) {
       el.kpiSoc.textContent = `⚡ ${res.finalSocPct}%`;
       el.kpiSocSub.textContent = `Ohne ${res.endSocWithoutCharging}%`;
     } else {
-      el.kpiSoc.textContent = `🔋 ${res.endSocWithoutCharging}%`;
+      el.kpiSoc.textContent = `${res.endSocWithoutCharging}%`;
       el.kpiSocSub.textContent = `~${Math.round(res.estRangeKm)} km`;
     }
 
+    const isLow = res.needsCharging;
+    const isWarn = !isLow && res.endSocWithoutCharging < state.config.reserveSocPct + 12;
     el.kpiBatteryCard.classList.remove('is-ok', 'is-warn', 'is-low');
-    if (res.needsCharging) el.kpiBatteryCard.classList.add('is-low');
-    else if (res.endSocWithoutCharging < state.config.reserveSocPct + 12) el.kpiBatteryCard.classList.add('is-warn');
+    if (isLow) el.kpiBatteryCard.classList.add('is-low');
+    else if (isWarn) el.kpiBatteryCard.classList.add('is-warn');
     else el.kpiBatteryCard.classList.add('is-ok');
+
+    // Update 10-cell segmented battery bar (MONTE 26 Logo Style)
+    const filledCells = Math.max(0, Math.min(10, Math.round(Math.max(0, displaySoc) / 10)));
+    const cells = el.segmentedBatteryBar.querySelectorAll('.bcell');
+    cells.forEach((cell, idx) => {
+      cell.classList.toggle('filled', idx < filledCells);
+      cell.classList.toggle('is-warn', idx < filledCells && isWarn);
+      cell.classList.toggle('is-low', idx < filledCells && isLow);
+    });
+
+    // Live Cargo-Weight Impact Indicator
+    const cargoKg = Number(state.config.cargoKg) || 0;
+    if (cargoKg <= 0) {
+      el.cargoImpactPill.textContent = 'Leer (0 kg)';
+    } else {
+      const zeroCargoRes = Physics.simulateRoute(state.baseCoordinates, { ...simCfg, cargoKg: 0, aeroPreset: 'empty' });
+      const deltaPct = zeroCargoRes ? Math.max(0, Math.round(zeroCargoRes.endSocWithoutCharging - res.endSocWithoutCharging)) : 0;
+      el.cargoImpactPill.textContent = deltaPct > 0 ? `Cargo ${cargoKg} kg · −${deltaPct}%` : `Cargo ${cargoKg} kg`;
+    }
 
     el.kpiDist.textContent = `${fmtDe(res.totalDistKm, 1)} km`;
     el.kpiElevSub.textContent = `↗ ${res.totalAscentM} m`;
@@ -1654,7 +1690,7 @@
       state.cockpit.map.invalidateSize();
       state.cockpit.routeLayer.clearLayers();
       const latlngs = state.result.coordinates.map((c) => [c[1], c[0]]);
-      L.polyline(latlngs, { color: '#1A73E8', weight: 6, opacity: 0.94 }).addTo(state.cockpit.routeLayer);
+      L.polyline(latlngs, { color: '#B55336', weight: 6, opacity: 0.95 }).addTo(state.cockpit.routeLayer);
       L.marker(latlngs[latlngs.length - 1], { icon: makePinIcon('pin-b', 'B') }).addTo(state.cockpit.routeLayer);
       state.cockpit.map.fitBounds(L.latLngBounds(latlngs), { padding: [26, 26] });
       updateCockpitRemainingForecast();
@@ -1871,11 +1907,12 @@
     }
     const eff = resolveEffectiveTheme(state.themeChoice);
     document.documentElement.dataset.theme = eff;
-    if (el.themeColorMeta) el.themeColorMeta.setAttribute('content', eff === 'dark' ? '#000000' : '#FFFFFF');
+    if (el.themeColorMeta) el.themeColorMeta.setAttribute('content', eff === 'dark' ? '#090E0C' : '#243B32');
     el.themeFabIcon.textContent = eff === 'dark' ? '☀️' : '🌙';
     document.querySelectorAll('[data-theme-choice]').forEach((b) => {
       b.classList.toggle('active', b.dataset.themeChoice === state.themeChoice);
     });
+    if (state.result) renderProfileChart();
   }
 
   if (darkMql) {
@@ -1894,7 +1931,7 @@
     const eff = resolveEffectiveTheme(state.themeChoice);
     applyTheme(eff === 'dark' ? 'light' : 'dark', true);
     scheduleCloudSync();
-    showSnackbar(resolveEffectiveTheme(state.themeChoice) === 'dark' ? 'OLED-Dunkelmodus aktiv' : 'Heller Modus aktiv', 1800);
+    showSnackbar(resolveEffectiveTheme(state.themeChoice) === 'dark' ? 'OLED-Dunkelmodus aktiv' : 'Naturpapier-Modus aktiv', 1800);
   });
 
   // ==================== FAVORITE PLACES & CUSTOM QUICK TOURS ====================
@@ -1907,6 +1944,7 @@
     }
     closeAllModals();
     setSearchExpanded(false);
+    setActiveTab('map');
     syncControlsUI();
     fetchAndSimulateRoute();
   }
@@ -1943,7 +1981,7 @@
     addBtn.addEventListener('click', () => openPlacesSheet('places'));
     el.searchFavRow.appendChild(addBtn);
 
-    // 3. Full manager list inside Places modal
+    // 3. Full manager list inside Touren Dock Pane
     el.placesList.innerHTML = '';
     if (list.length === 0) {
       el.placesList.innerHTML = `<p class="m3-subtext">Noch keine Lieblingsorte angelegt (z. B. 🏠 Zuhause, 💼 Arbeit, 🌲 Wochenende).</p>`;
@@ -1986,6 +2024,7 @@
     saveJson(STORAGE_CFG, state.config);
     closeAllModals();
     setSearchExpanded(false);
+    setActiveTab('map');
     syncControlsUI();
     fetchAndSimulateRoute();
   }
@@ -2002,7 +2041,7 @@
       el.demoRouteSelect.appendChild(opt);
     }
 
-    // 2. Manager list inside Places/Tours modal
+    // 2. Manager list inside Touren Dock Pane
     el.toursList.innerHTML = '';
     if (list.length === 0) {
       el.toursList.innerHTML = `<p class="m3-subtext">Keine Schnelltouren gespeichert.</p>`;
@@ -2035,37 +2074,17 @@
     }
   }
 
-  function switchPlacesModalTab(tab) {
-    document.querySelectorAll('[data-places-tab]').forEach((b) => {
-      b.classList.toggle('active', b.dataset.placesTab === tab);
-    });
-    el.placesTabContent.classList.toggle('hidden', tab !== 'places');
-    el.toursTabContent.classList.toggle('hidden', tab !== 'tours');
-    if (tab === 'tours') {
-      const sShort = state.start.label.split(',')[0];
-      const eShort = state.end.label.split(',')[0];
-      const prof = PROFILE_LABELS[state.config.routeProfile] || '';
-      el.saveTourPreview.textContent = `${sShort} ${state.config.roundTrip ? '⇄' : '→'} ${eShort} · ${prof}`;
-      if (!el.newTourNameInput.value.trim()) {
-        el.newTourNameInput.placeholder = `${sShort} → ${eShort}`;
-      }
+  function openPlacesSheet(focusTarget = 'places') {
+    closeAllModals();
+    setSearchExpanded(false);
+    renderFavoritePlaces();
+    renderQuickTours();
+    setActiveTab('routes');
+    if (focusTarget === 'tours') {
+      setTimeout(() => el.newTourNameInput.focus(), 80);
     }
   }
 
-  function openPlacesSheet(tab = 'places') {
-    closeAllModals();
-    renderFavoritePlaces();
-    renderQuickTours();
-    switchPlacesModalTab(tab);
-    openModal('placesSheet');
-  }
-
-  document.querySelectorAll('[data-places-tab]').forEach((b) => {
-    b.addEventListener('click', () => switchPlacesModalTab(b.dataset.placesTab));
-  });
-
-  el.openPlacesChip.addEventListener('click', () => openPlacesSheet('places'));
-  el.openPlacesMenuBtn.addEventListener('click', () => openPlacesSheet('places'));
   el.quickSaveTourBtn.addEventListener('click', () => openPlacesSheet('tours'));
 
   document.querySelectorAll('#placeIconPicker .icon-pick').forEach((btn) => {

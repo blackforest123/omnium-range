@@ -3,336 +3,530 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Monte 26 · E-Cargo Reichweite &amp; Routing</title>
-  <meta name="description" content="Monte 26 — Moderner E-Cargo Reichweiten-, Radweg- &amp; Gravel-Routenplaner mit Cloud-Sync, Lieblingsorten, Selbstlernen &amp; OLED-Live-Cockpit." />
-  <meta name="theme-color" content="#FFFFFF" id="themeColorMeta" />
+  <title>MONTE 26 · E-Bike Range Routing</title>
+  <meta name="description" content="MONTE 26 — Editorial-technischer E-Cargo Reichweiten-, Radweg- &amp; Gravel-Routenplaner mit Reichweitenring, Höhenprofil, Cloud-Sync &amp; OLED-Live-Cockpit." />
+  <meta name="theme-color" content="#243B32" id="themeColorMeta" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Monte 26" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="MONTE 26" />
 
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
 
   <link rel="stylesheet" href="../lib/leaflet/leaflet.css" />
-  <link rel="stylesheet" href="./styles.css?v=212" />
+  <link rel="stylesheet" href="./styles.css?v=220" />
 </head>
 <body>
-  <!-- FULL-VIEWPORT 100dvh GOOGLE-MAPS-STYLE APP SHELL (ZERO PAGE SCROLL) -->
-  <div class="app-viewport" id="appViewport">
+  <!-- MONTE 26 · 100dvh EDITORIAL-TECHNICAL APP SHELL (ZERO OUTER PAGE SCROLL) -->
+  <div class="m26-shell" id="appViewport" data-active-tab="map">
 
-    <!-- FULL-BLEED INTERACTIVE MAP BACKGROUND -->
-    <div id="map" class="map-fullbleed" role="region" aria-label="Interaktive Routenkarte"></div>
-
-    <!-- FLOATING TOP SEARCH & CHIPS OVERLAY (Google Maps Pattern) -->
-    <header class="floating-top" aria-label="Suche und Schnellfilter">
-      <div class="search-card" id="searchCard">
-        <!-- Compact Single-Line Header / Search Toggle -->
-        <div class="search-bar-row">
-          <img src="./icons/icon-192.png" alt="Monte 26 Logo" class="search-avatar" width="34" height="34" />
-          <button type="button" id="toggleSearchExpandBtn" class="search-summary-btn" aria-expanded="false">
-            <span class="search-summary-route" id="searchSummaryRoute">München → Tegernsee</span>
-            <span class="search-summary-meta" id="routeStatusBadge">Lädt Route…</span>
-          </button>
-          <button type="button" id="searchExpandChevron" class="icon-circle-btn subtle" aria-label="Start &amp; Ziel bearbeiten" title="Start &amp; Ziel bearbeiten">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-          </button>
-          <button type="button" id="openAccountBtn" class="account-avatar-btn" aria-label="Konto &amp; Cloud-Sync" title="Konto &amp; Cloud-Sync">
-            <span id="accountAvatarText">
-              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            </span>
-            <span class="sync-dot hidden" id="accountSyncDot" aria-hidden="true"></span>
-          </button>
-          <button type="button" id="openMenuBtn" class="icon-circle-btn subtle" aria-label="Menü" title="Menü &amp; Export">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
-          </button>
-        </div>
-
-        <!-- Expandable Start & Ziel Inputs (Clean Material Filled Fields) -->
-        <div class="search-expanded hidden" id="searchExpanded">
-          <!-- Favorite Places Quick Row inside Search -->
-          <div class="fav-quick-row" id="searchFavRow" aria-label="Lieblingsorte"></div>
-
-          <div class="m3-input-row">
-            <span class="route-dot dot-start" aria-hidden="true"></span>
-            <div class="autocomplete-box">
-              <label for="startInput" class="sr-only">Start</label>
-              <input type="text" id="startInput" class="m3-field" placeholder="Startpunkt suchen…" autocomplete="off" />
-              <ul id="startSuggestions" class="m3-suggestions hidden" role="listbox"></ul>
-            </div>
-            <button type="button" id="gpsBtn" class="m3-field-btn" title="Mein Standort" aria-label="GPS-Standort">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-            </button>
-            <button type="button" id="pickStartBtn" class="m3-field-btn" title="Auf Karte tippen" aria-label="Start auf Karte tippen">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            </button>
-          </div>
-
-          <div class="m3-input-row">
-            <span class="route-dot dot-end" aria-hidden="true"></span>
-            <div class="autocomplete-box">
-              <label for="endInput" class="sr-only">Ziel</label>
-              <input type="text" id="endInput" class="m3-field" placeholder="Zielpunkt suchen…" autocomplete="off" />
-              <ul id="endSuggestions" class="m3-suggestions hidden" role="listbox"></ul>
-            </div>
-            <button type="button" id="swapBtn" class="m3-field-btn" title="Tauschen" aria-label="Start und Ziel tauschen">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-            </button>
-            <button type="button" id="pickEndBtn" class="m3-field-btn" title="Auf Karte tippen" aria-label="Ziel auf Karte tippen">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            </button>
-          </div>
-
-          <div class="search-expanded-footer">
-            <select id="demoRouteSelect" class="m3-select-chip" aria-label="Schnelltour wählen">
-              <option value="">Schnelltour wählen</option>
-            </select>
-            <button type="button" id="quickSaveTourBtn" class="m3-field-btn" title="Aktuelle Route als Schnelltour speichern" aria-label="Schnelltour speichern">★</button>
-            <button type="button" id="calcRouteBtn" class="m3-filled-btn">
-              <span id="calcBtnText">Planen</span>
-            </button>
-          </div>
-        </div>
+    <!-- 1. MINIMAL TOP BAR (Tannengrün #243B32 · Naturpapier #F4EFE6) -->
+    <header class="m26-topbar" aria-label="Kopfzeile">
+      <div class="m26-brand">
+        <img src="./icons/icon-192.png" alt="MONTE 26 Logo" class="m26-logo" width="30" height="30" />
+        <span class="m26-wordmark">MONTE 26</span>
       </div>
 
-      <!-- Horizontal Translucent Google-Maps Filter & Favorites Chips -->
-      <div class="floating-chips" id="floatingChips" role="toolbar" aria-label="Schnelloptionen">
-        <button type="button" id="openPlacesChip" class="m3-chip">
-          <span>⭐ Orte &amp; Touren</span>
+      <div class="m26-top-controls">
+        <button type="button" id="quickCargoToggle" class="m26-top-pill" aria-pressed="false" title="Schnellwechsel Alltag / Cargo-Last">
+          <span id="quickCargoLabel">Alltag</span>
         </button>
 
-        <select id="routeProfileSelect" class="m3-chip m3-chip-select" aria-label="Routing-Profil">
-          <option value="safety">🛡️ Radwege &amp; Ruhig</option>
-          <option value="trekking">🚲 Allround</option>
-          <option value="gravel">🪨 Gravel &amp; Wald</option>
-          <option value="lowtraffic">⚡ Wenig Verkehr</option>
-          <option value="flat">🏞️ Flach / Fluss</option>
-          <option value="mtb">⛰️ MTB / Trail</option>
-        </select>
-
-        <button type="button" id="roundTripChip" class="m3-chip" aria-pressed="false">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-          <span>Hin &amp; Zurück</span>
-        </button>
-
-        <button type="button" id="headerDualBtn" class="m3-chip" aria-pressed="false">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/></svg>
+        <button type="button" id="headerDualBtn" class="m26-top-pill status-pill" aria-pressed="false" title="Einzel- / Dual-Akku wechseln">
+          <span class="top-gps-dot" aria-hidden="true"></span>
           <span id="headerDualLabel">720 Wh</span>
         </button>
 
-        <button type="button" id="loadAltsChip" class="m3-chip">
-          <span id="loadAltsLabel">🔀 Alternativen</span>
+        <button type="button" id="openAccountBtn" class="account-avatar-btn" aria-label="Konto &amp; Cloud-Sync" title="Konto &amp; Cloud-Sync">
+          <span id="accountAvatarText">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          </span>
+          <span class="sync-dot hidden" id="accountSyncDot" aria-hidden="true"></span>
         </button>
 
-        <!-- Dynamic quick-favorite chips rendered here -->
-        <div id="floatingFavChips" class="floating-fav-inline"></div>
-
-        <span id="rampBadge" class="m3-chip m3-chip-info hidden">⛰️ -- %</span>
-        <span id="mapPickHint" class="m3-chip m3-chip-pick hidden">Tippe auf Karte</span>
+        <button type="button" id="openMenuBtn" class="m26-top-icon-btn" aria-label="Menü" title="Menü &amp; Export">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+        </button>
       </div>
-
-      <div id="errorBanner" class="m3-snackbar hidden" role="alert"></div>
     </header>
 
-    <!-- FLOATING MAP FABs (Right Edge, like Google Maps) -->
-    <div class="map-fabs" id="mapFabs">
-      <button type="button" id="cycleLayerBtn" class="m3-fab" title="Kartenstil wechseln" aria-label="Kartenstil wechseln">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
-      </button>
-      <button type="button" id="fitBoundsBtn" class="m3-fab" title="Route zentrieren" aria-label="Route zentrieren">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
-      </button>
-      <button type="button" id="themeFabBtn" class="m3-fab" title="Hell / OLED-Dunkel wechseln" aria-label="Farbschema wechseln">
-        <span id="themeFabIcon">🌙</span>
-      </button>
+    <!-- MAIN CONTENT AREA (Mobile: Map + Telemetry or Tab Panel · Desktop: Editorial Split) -->
+    <div class="m26-workspace">
+
+      <!-- 2. MAP & RANGE CANVAS (Dominant Upper/Middle Area) -->
+      <section class="m26-map-stage" aria-label="Topografische Routenkarte">
+        <div id="map" class="map-fullbleed" role="region" aria-label="Interaktive Routenkarte"></div>
+
+        <!-- Floating Route Search & Quick Filter Strip -->
+        <div class="m26-map-top" aria-label="Routensuche und Filter">
+          <div class="search-card" id="searchCard">
+            <div class="search-bar-row">
+              <span class="search-route-glyph" aria-hidden="true"></span>
+              <button type="button" id="toggleSearchExpandBtn" class="search-summary-btn" aria-expanded="false">
+                <span class="search-summary-route" id="searchSummaryRoute">München → Tegernsee</span>
+                <span class="search-summary-meta" id="routeStatusBadge">Lädt Route…</span>
+              </button>
+              <button type="button" id="searchExpandChevron" class="icon-circle-btn subtle" aria-label="Start &amp; Ziel bearbeiten" title="Start &amp; Ziel bearbeiten">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              </button>
+            </div>
+
+            <!-- Expandable Start & Ziel Inputs -->
+            <div class="search-expanded hidden" id="searchExpanded">
+              <div class="fav-quick-row" id="searchFavRow" aria-label="Lieblingsorte"></div>
+
+              <div class="m3-input-row">
+                <span class="route-dot dot-start" aria-hidden="true"></span>
+                <div class="autocomplete-box">
+                  <label for="startInput" class="sr-only">Start</label>
+                  <input type="text" id="startInput" class="m3-field" placeholder="Startpunkt suchen…" autocomplete="off" />
+                  <ul id="startSuggestions" class="m3-suggestions hidden" role="listbox"></ul>
+                </div>
+                <button type="button" id="gpsBtn" class="m3-field-btn" title="Mein Standort" aria-label="GPS-Standort">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+                </button>
+                <button type="button" id="pickStartBtn" class="m3-field-btn" title="Auf Karte tippen" aria-label="Start auf Karte tippen">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </button>
+              </div>
+
+              <div class="m3-input-row">
+                <span class="route-dot dot-end" aria-hidden="true"></span>
+                <div class="autocomplete-box">
+                  <label for="endInput" class="sr-only">Ziel</label>
+                  <input type="text" id="endInput" class="m3-field" placeholder="Zielpunkt suchen…" autocomplete="off" />
+                  <ul id="endSuggestions" class="m3-suggestions hidden" role="listbox"></ul>
+                </div>
+                <button type="button" id="swapBtn" class="m3-field-btn" title="Tauschen" aria-label="Start und Ziel tauschen">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                </button>
+                <button type="button" id="pickEndBtn" class="m3-field-btn" title="Auf Karte tippen" aria-label="Ziel auf Karte tippen">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+                </button>
+              </div>
+
+              <div class="search-expanded-footer">
+                <select id="demoRouteSelect" class="m3-select-chip" aria-label="Schnelltour wählen">
+                  <option value="">Schnelltour wählen</option>
+                </select>
+                <button type="button" id="quickSaveTourBtn" class="m3-field-btn" title="Aktuelle Route speichern" aria-label="Schnelltour speichern">★</button>
+                <button type="button" id="calcRouteBtn" class="m3-filled-btn">
+                  <span id="calcBtnText">Planen</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Slim Tactile Filter Chips -->
+          <div class="floating-chips" id="floatingChips" role="toolbar" aria-label="Schnelloptionen">
+            <select id="routeProfileSelect" class="m3-chip m3-chip-select" aria-label="Routing-Profil">
+              <option value="safety">Radwege &amp; Ruhig</option>
+              <option value="trekking">Allround</option>
+              <option value="gravel">Gravel &amp; Wald</option>
+              <option value="lowtraffic">Wenig Verkehr</option>
+              <option value="flat">Flach / Fluss</option>
+              <option value="mtb">MTB / Trail</option>
+            </select>
+
+            <button type="button" id="roundTripChip" class="m3-chip" aria-pressed="false">
+              <span>⇄ Hin &amp; Zurück</span>
+            </button>
+
+            <button type="button" id="loadAltsChip" class="m3-chip">
+              <span id="loadAltsLabel">Alternativen</span>
+            </button>
+
+            <div id="floatingFavChips" class="floating-fav-inline"></div>
+
+            <span id="rampBadge" class="m3-chip m3-chip-info hidden">Max -- %</span>
+            <span id="mapPickHint" class="m3-chip m3-chip-pick hidden">Tippe auf Karte</span>
+          </div>
+
+          <div id="errorBanner" class="m3-snackbar hidden" role="alert"></div>
+        </div>
+
+        <!-- Floating Right Map Instrument FABs -->
+        <div class="map-fabs" id="mapFabs">
+          <button type="button" id="cycleLayerBtn" class="m3-fab" title="Kartenstil (Topo / Rad / Standard)" aria-label="Kartenstil wechseln">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          </button>
+          <button type="button" id="toggleRangeRingBtn" class="m3-fab active" aria-pressed="true" title="Reichweitenring ein/aus" aria-label="Reichweitenring umschalten">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9" stroke-dasharray="3 2"/><circle cx="12" cy="12" r="4"/></svg>
+          </button>
+          <button type="button" id="fitBoundsBtn" class="m3-fab" title="Route zentrieren" aria-label="Route zentrieren">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+          </button>
+          <button type="button" id="themeFabBtn" class="m3-fab" title="Naturpapier / OLED-Dunkel" aria-label="Farbschema wechseln">
+            <span id="themeFabIcon">🌙</span>
+          </button>
+        </div>
+
+        <!-- Clean Floating "Start Route" CTA in Tannengrün (#243B32) -->
+        <button type="button" id="openCockpitTopBtn" class="m26-start-cta" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Route starten</span>
+        </button>
+      </section>
+
+      <!-- LOWER EDITORIAL TELEMETRY RAIL (Naturpapier #F4EFE6) -->
+      <aside class="m26-panel" id="bottomSheet" aria-label="Reichweite, Akku, Touren und Bike-Setup">
+
+        <!-- 3 & 4. ALWAYS-VISIBLE MAP SUMMARY: RANGE/BATTERY STRIP + COMPACT ELEVATION & DRAIN -->
+        <div class="m26-map-summary" id="mapSummaryStrip">
+          <!-- 3. Range & Battery Strip -->
+          <div class="m26-batt-strip">
+            <div class="m26-batt-top">
+              <div class="m26-batt-primary">
+                <strong class="m26-time" id="kpiDuration">--</strong>
+                <span class="m26-meta-inline">
+                  <span id="kpiDist">-- km</span> · <span id="kpiElevSub">↗ -- m</span>
+                  <span id="roundTripSplitBadge" class="rt-inline hidden"></span>
+                </span>
+              </div>
+              <div class="m26-batt-badges">
+                <span class="m26-cargo-tag" id="cargoImpactPill">Cargo 5 kg</span>
+                <span class="bs-soc-badge is-ok" id="kpiBatteryCard"><span id="kpiSoc">-- %</span></span>
+              </div>
+            </div>
+
+            <!-- Segmented Tactile Battery Bar (Echoes MONTE 26 Logo) -->
+            <div class="m26-batt-meter-row">
+              <div class="m26-batt-housing" aria-label="Akkustand am Ziel">
+                <div class="m26-batt-cells" id="segmentedBatteryBar">
+                  <i class="bcell"></i><i class="bcell"></i><i class="bcell"></i><i class="bcell"></i><i class="bcell"></i>
+                  <i class="bcell"></i><i class="bcell"></i><i class="bcell"></i><i class="bcell"></i><i class="bcell"></i>
+                </div>
+                <span class="m26-batt-cap" aria-hidden="true"></span>
+              </div>
+              <div class="m26-batt-numbers">
+                <strong id="kpiRemWh">-- Wh</strong>
+                <span id="kpiSocSub">~-- km</span>
+                <span id="kpiWhKm">-- Wh/km</span>
+              </div>
+            </div>
+
+            <!-- 1-Tap Assist Strip -->
+            <div class="m3-segmented-6" id="assistSelector" role="radiogroup" aria-label="Unterstützungsstufe">
+              <button type="button" class="m3-seg" data-mode="eco">Eco</button>
+              <button type="button" class="m3-seg active" data-mode="tour">Tour</button>
+              <button type="button" class="m3-seg" data-mode="sport">Sport</button>
+              <button type="button" class="m3-seg" data-mode="sport_plus">Sport+</button>
+              <button type="button" class="m3-seg" data-mode="boost">Boost</button>
+              <button type="button" class="m3-seg seg-mix" data-mode="mix">Auto</button>
+            </div>
+          </div>
+
+          <!-- 4. Compact Dual-Layer Elevation & Drain Profile -->
+          <div class="m26-chart-strip">
+            <div class="m26-chart-head">
+              <span class="m26-kicker">HÖHENPROFIL &amp; VERBRAUCH</span>
+              <span class="m3-chart-readout">
+                <span id="readoutKm">0,0 km</span> · <span id="readoutElev">-- m</span> · <span id="readoutGrade">0%</span> · <b id="readoutSoc">--%</b>
+              </span>
+            </div>
+            <div class="chart-wrap" id="chartWrap">
+              <svg id="profileChart" class="profile-svg" viewBox="0 0 640 150" preserveAspectRatio="none" role="img" aria-label="Höhenprofil und Akkukurve"></svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- SCROLLABLE TAB CONTENT AREA (Akku · Touren · Bike · Desktop Details) -->
+        <div class="m26-tab-scroll" id="bsScrollBody">
+
+          <!-- TAB: AKKU & TELEMETRIE -->
+          <div class="m26-pane" data-pane="battery">
+            <div id="routeAltsCard" class="m3-card hidden">
+              <div class="m3-card-top">
+                <span class="m26-kicker">ROUTEN-ALTERNATIVEN</span>
+                <span class="m3-subtext" id="routeAltsProfileLabel">Radwege</span>
+              </div>
+              <div id="routeAltsList" class="route-alts-grid"></div>
+            </div>
+
+            <div id="recommendationBanner" class="m3-banner hidden" aria-live="polite"></div>
+
+            <!-- Surface & Quietness Card -->
+            <div id="surfaceCard" class="m3-card surface-card hidden">
+              <div class="m3-card-top">
+                <span class="m26-kicker">UNTERGRUND &amp; WEGE</span>
+                <span class="surface-quiet-pill" id="surfaceQuietBadge">--% ruhig</span>
+              </div>
+              <div class="surface-bar" aria-hidden="true">
+                <div class="sbar-paved" id="sbarPaved" style="width: 70%"></div>
+                <div class="sbar-cobble" id="sbarCobble" style="width: 10%"></div>
+                <div class="sbar-gravel" id="sbarGravel" style="width: 20%"></div>
+              </div>
+              <div class="surface-legend" id="surfaceLegend"></div>
+            </div>
+
+            <!-- Power Split & Effort -->
+            <div class="m3-card">
+              <div class="m3-card-top">
+                <span class="m26-kicker">EIGENLEISTUNG</span>
+                <span class="m3-value-pill" id="humanPowerVal">145 W</span>
+              </div>
+              <div class="m3-effort-bar" id="humanPresets">
+                <button type="button" class="m3-effort-btn" data-human="80">Locker</button>
+                <button type="button" class="m3-effort-btn active" data-human="145">Moderat</button>
+                <button type="button" class="m3-effort-btn" data-human="230">Ballern</button>
+              </div>
+              <input type="range" id="humanPowerSlider" class="m3-slider" min="50" max="300" step="5" value="145" aria-label="Eigenleistung in Watt" />
+
+              <div class="m3-power-box">
+                <div class="m3-power-head">
+                  <span>P<sub>ges</sub> = P<sub>Mot</sub> + P<sub>Du</sub> <em id="eqContextLabel"></em></span>
+                  <strong id="eqTotalW">348 W</strong>
+                </div>
+                <div class="m3-power-track" aria-hidden="true">
+                  <div class="m3-power-motor" id="powerBarMotor" style="width: 58%"></div>
+                  <div class="m3-power-human" id="powerBarHuman" style="width: 42%"></div>
+                </div>
+                <div class="m3-power-sub">
+                  <span><i class="pdot pdot-mot"></i>Motor <b id="eqMotorW">203 W</b></span>
+                  <span><i class="pdot pdot-hum"></i>Du <b id="eqHumanW">145 W</b></span>
+                </div>
+                <div class="m3-power-avg" id="eqRouteAvg">Ø Route: --</div>
+              </div>
+              <p class="m3-mix-note hidden" id="mixBreakdownNote"></p>
+            </div>
+
+            <!-- Mini Telemetry Trio -->
+            <div class="m3-mini-stats">
+              <div class="m3-stat-pill"><span>Ø Tempo</span><strong id="kpiDurationSub">-- km/h</strong></div>
+              <div class="m3-stat-pill"><span>Ø Leistung</span><strong id="kpiPowerSub">-- W</strong></div>
+              <div class="m3-stat-pill"><span>Lernen</span><strong id="learnBtnSub">0 Fahrten</strong></div>
+            </div>
+
+            <!-- Charging Stops (Shown when needed) -->
+            <div class="m3-card hidden" id="stopsCard">
+              <div class="m3-card-top">
+                <span class="m26-kicker">LADESTOPPS</span>
+                <span class="m3-badge-warn" id="stopsCountBadge">1 Stopp</span>
+              </div>
+              <div id="stopsList" class="stops-list"></div>
+            </div>
+
+            <!-- Battery & Charger Configuration Card -->
+            <div class="m3-card">
+              <div class="m3-card-top">
+                <span class="m26-kicker">AKKU &amp; 48V LADER</span>
+                <span class="m3-tonal-badge" id="batterySummaryBadge">720 Wh</span>
+              </div>
+
+              <div class="m3-switch-row">
+                <div>
+                  <strong>Dual-Akku-Mode</strong>
+                  <small>2 × <span id="singleWhText">720</span> Wh · +4,0 kg</small>
+                </div>
+                <label class="m3-switch" aria-label="Dual-Akku aktivieren">
+                  <input type="checkbox" id="dualBatteryToggle" />
+                  <span class="m3-switch-track"></span>
+                </label>
+              </div>
+
+              <div class="m3-2col" id="chargerPresets">
+                <button type="button" class="m3-choice active" data-charger="5">5 A Schnell<small>0→80 % ca. 2,4 h</small></button>
+                <button type="button" class="m3-choice" data-charger="3">3 A Standard<small>0→80 % ca. 4,0 h</small></button>
+              </div>
+
+              <div class="m3-group">
+                <div class="m3-card-top"><label for="startSocSlider" class="m3-label">Start-Akku</label><strong class="m3-num" id="startSocVal">100 %</strong></div>
+                <input type="range" id="startSocSlider" class="m3-slider" min="20" max="100" step="5" value="100" />
+              </div>
+
+              <div class="m3-2col">
+                <div class="m3-group">
+                  <div class="m3-card-top"><label for="batteryWhSlider" class="m3-label">Einzelakku</label><strong class="m3-num" id="batteryWhVal">720 Wh</strong></div>
+                  <input type="range" id="batteryWhSlider" class="m3-slider" min="480" max="1000" step="20" value="720" />
+                </div>
+                <div class="m3-group">
+                  <div class="m3-card-top"><label for="reserveSlider" class="m3-label">Reserve</label><strong class="m3-num" id="reserveVal">15 %</strong></div>
+                  <input type="range" id="reserveSlider" class="m3-slider" min="5" max="25" step="1" value="15" />
+                </div>
+              </div>
+
+              <button type="button" id="openLearnBtn" class="m3-list-btn">📈 Selbstlernen &amp; Fahrten-Logbuch öffnen</button>
+            </div>
+          </div>
+
+          <!-- TAB: ORTE & SCHNELLTOUREN -->
+          <div class="m26-pane" data-pane="routes">
+            <div class="m3-card">
+              <div class="m3-card-top">
+                <span class="m26-kicker">LIEBLINGSORTE</span>
+                <span class="m3-subtext">1-Tipp Ziel</span>
+              </div>
+              <div id="placesList" class="places-list"></div>
+
+              <div class="m3-tonal-box">
+                <strong>Neuen Lieblingsort anlegen</strong>
+                <div class="icon-picker-row" id="placeIconPicker" role="radiogroup" aria-label="Symbol wählen">
+                  <button type="button" class="icon-pick active" data-icon="🏠">🏠</button>
+                  <button type="button" class="icon-pick" data-icon="💼">💼</button>
+                  <button type="button" class="icon-pick" data-icon="🌲">🌲</button>
+                  <button type="button" class="icon-pick" data-icon="🛒">🛒</button>
+                  <button type="button" class="icon-pick" data-icon="☕">☕</button>
+                  <button type="button" class="icon-pick" data-icon="⚡">⚡</button>
+                  <button type="button" class="icon-pick" data-icon="❤️">❤️</button>
+                  <button type="button" class="icon-pick" data-icon="📍">📍</button>
+                </div>
+                <input type="text" id="newPlaceNameInput" class="m3-field" placeholder="Name (z. B. Zuhause, Arbeit, Wochenende)…" />
+                <div class="autocomplete-box">
+                  <input type="text" id="newPlaceAddrInput" class="m3-field" placeholder="Adresse suchen…" autocomplete="off" />
+                  <ul id="newPlaceSuggestions" class="m3-suggestions hidden" role="listbox"></ul>
+                </div>
+                <div class="m3-2col">
+                  <button type="button" id="placeUseGpsBtn" class="m3-list-btn compact">📍 Mein GPS</button>
+                  <button type="button" id="placeUseDestBtn" class="m3-list-btn compact">🎯 Aktuelles Ziel</button>
+                </div>
+                <button type="button" id="savePlaceBtn" class="m3-filled-btn full">Lieblingsort speichern</button>
+              </div>
+            </div>
+
+            <div class="m3-card">
+              <div class="m3-card-top">
+                <span class="m26-kicker">SCHNELLTOUREN</span>
+                <button type="button" id="resetDefaultToursBtn" class="m3-text-btn small">Beispiele</button>
+              </div>
+              <div class="m3-tonal-box">
+                <strong>Aktuelle Route speichern</strong>
+                <p class="m3-subtext" id="saveTourPreview">München → Tegernsee</p>
+                <input type="text" id="newTourNameInput" class="m3-field" placeholder="Name (z. B. Pendeln Büro, Sonntags-Gravel)…" />
+                <button type="button" id="saveCurrentTourBtn" class="m3-filled-btn full">★ Als Schnelltour speichern</button>
+              </div>
+              <div id="toursList" class="places-list"></div>
+            </div>
+          </div>
+
+          <!-- TAB: BIKE-SETUP & WETTER -->
+          <div class="m26-pane" data-pane="bike">
+            <div class="m3-card">
+              <div class="m3-card-top">
+                <span class="m26-kicker">BIKE-PROFILE &amp; GEWICHT</span>
+                <span class="m3-tonal-badge" id="systemWeightBadge">111,5 kg</span>
+              </div>
+
+              <div class="m3-group">
+                <div class="m3-card-top">
+                  <span class="m3-label">Gespeicherte Profile</span>
+                  <button type="button" id="saveProfileBtn" class="m3-text-btn small">+ Neu speichern</button>
+                </div>
+                <div id="profilesRow" class="m3-chip-wrap"></div>
+              </div>
+
+              <div class="m3-2col">
+                <div class="m3-group">
+                  <div class="m3-card-top"><label for="riderKgSlider" class="m3-label">Fahrer</label><strong class="m3-num" id="riderKgVal">80 kg</strong></div>
+                  <input type="range" id="riderKgSlider" class="m3-slider" min="45" max="135" step="1" value="80" />
+                </div>
+                <div class="m3-group">
+                  <div class="m3-card-top"><label for="cargoKgSlider" class="m3-label">Cargo-Last</label><strong class="m3-num" id="cargoKgVal">5 kg</strong></div>
+                  <input type="range" id="cargoKgSlider" class="m3-slider" min="0" max="55" step="1" value="5" />
+                </div>
+              </div>
+
+              <div class="m3-group">
+                <div class="m3-card-top"><label for="bikeKgSlider" class="m3-label">Radgewicht</label><strong class="m3-num" id="bikeKgVal">26,5 kg</strong></div>
+                <input type="range" id="bikeKgSlider" class="m3-slider" min="20" max="36" step="0.5" value="26.5" />
+              </div>
+
+              <div class="m3-group">
+                <span class="m3-label">Reifen</span>
+                <div class="m3-2col" id="tirePresets">
+                  <button type="button" class="m3-choice active" data-tire="mtb_knobby">MTB Stollen<small>Schwalbe / Maxxis</small></button>
+                  <button type="button" class="m3-choice" data-tire="cargo_allround">Big Ben Plus<small>Cargo 55 mm</small></button>
+                  <button type="button" class="m3-choice" data-tire="urban_fast">Urban Schnell<small>Contact Urban</small></button>
+                  <button type="button" class="m3-choice" data-tire="gravel_wet">Schotter / Nass<small>Hoher Rollwid.</small></button>
+                </div>
+              </div>
+
+              <div class="m3-group">
+                <span class="m3-label">Front-Rack (Aero)</span>
+                <div class="m3-3col" id="aeroPresets">
+                  <button type="button" class="m3-choice active" data-aero="empty">Leer<small>0,50 m²</small></button>
+                  <button type="button" class="m3-choice" data-aero="normal">Beladen<small>0,63 m²</small></button>
+                  <button type="button" class="m3-choice" data-aero="bulky">Sperrig<small>0,84 m²</small></button>
+                </div>
+              </div>
+
+              <div class="m3-group">
+                <span class="m3-label">Stop-&amp;-Go</span>
+                <div class="m3-3col" id="stopGoPresets">
+                  <button type="button" class="m3-choice" data-stopgo="rural">Überland</button>
+                  <button type="button" class="m3-choice active" data-stopgo="mixed">Gemischt</button>
+                  <button type="button" class="m3-choice" data-stopgo="city">Stadt</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Weather & M510 Controller Card -->
+            <div class="m3-card">
+              <div class="m3-card-top">
+                <span class="m26-kicker">WETTER &amp; M510 MOTOR</span>
+                <label class="m3-switch small-sw" aria-label="Automatisches Wetter">
+                  <input type="checkbox" id="autoWeatherToggle" checked />
+                  <span class="m3-switch-track"></span>
+                </label>
+              </div>
+              <p class="m3-subtext" id="weatherSummaryText">Lädt Wetter…</p>
+              <div class="m3-2col">
+                <div class="m3-group">
+                  <div class="m3-card-top"><label for="windSlider" class="m3-label">Wind</label><strong class="m3-num" id="windVal">0 km/h</strong></div>
+                  <input type="range" id="windSlider" class="m3-slider" min="0" max="50" step="1" value="0" />
+                </div>
+                <div class="m3-group">
+                  <div class="m3-card-top"><label for="tempSlider" class="m3-label">Temp</label><strong class="m3-num" id="tempVal">15 °C</strong></div>
+                  <input type="range" id="tempSlider" class="m3-slider" min="-5" max="35" step="1" value="15" />
+                </div>
+              </div>
+
+              <div class="m3-2col">
+                <div class="m3-group">
+                  <div class="m3-card-top"><label for="controllerAmpsSlider" class="m3-label">M510 Limit</label><strong class="m3-num" id="controllerAmpsVal">14 A</strong></div>
+                  <input type="range" id="controllerAmpsSlider" class="m3-slider" min="10" max="20" step="1" value="14" />
+                </div>
+                <div class="m3-group">
+                  <div class="m3-card-top"><label for="cutoffSlider" class="m3-label">Cutoff</label><strong class="m3-num" id="cutoffVal">25 km/h</strong></div>
+                  <input type="range" id="cutoffSlider" class="m3-slider" min="25" max="40" step="1" value="25" />
+                </div>
+              </div>
+
+              <div class="m3-group">
+                <div class="m3-card-top"><label for="calibrationSlider" class="m3-label">Manuelle Kalibrierung</label><strong class="m3-num" id="calibrationVal">0 %</strong></div>
+                <input type="range" id="calibrationSlider" class="m3-slider" min="-20" max="20" step="1" value="0" />
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </aside>
     </div>
 
-    <!-- DRAGGABLE GOOGLE-MAPS BOTTOM SHEET (Mobile: 3 Snap States, Desktop: Floating Left Panel) -->
-    <section class="bottom-sheet snap-peek" id="bottomSheet" aria-label="Reichweite und Einstellungen">
-      <!-- Drag Handle Area -->
-      <div class="sheet-drag-zone" id="sheetDragZone" aria-label="Ansicht hoch- oder runterziehen">
-        <div class="drag-pill" aria-hidden="true"></div>
-      </div>
-
-      <!-- ALWAYS VISIBLE HEADER (Fits iPhone screen with ZERO scrolling in Peek mode!) -->
-      <div class="bs-hero">
-        <div class="bs-hero-left">
-          <div class="bs-primary-line">
-            <strong class="bs-time" id="kpiDuration">--</strong>
-            <span class="bs-soc-badge is-ok" id="kpiBatteryCard">
-              <span id="kpiSoc">-- %</span>
-            </span>
-          </div>
-          <div class="bs-secondary-line">
-            <span id="kpiDist">-- km</span> ·
-            <span id="kpiElevSub">↗ -- m</span> ·
-            <span id="kpiWhKm">-- Wh/km</span>
-            <span id="roundTripSplitBadge" class="rt-inline hidden"></span>
-          </div>
-        </div>
-
-        <button type="button" id="openCockpitTopBtn" class="m3-live-fab" disabled>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
-          <span>Start</span>
-        </button>
-      </div>
-
-      <!-- ALWAYS VISIBLE 1-TAP ASSIST STRIP -->
-      <div class="bs-assist-wrap">
-        <div class="m3-segmented-6" id="assistSelector" role="radiogroup" aria-label="Unterstützungsstufe">
-          <button type="button" class="m3-seg" data-mode="eco">Eco</button>
-          <button type="button" class="m3-seg active" data-mode="tour">Tour</button>
-          <button type="button" class="m3-seg" data-mode="sport">Sport</button>
-          <button type="button" class="m3-seg" data-mode="sport_plus">Sport+</button>
-          <button type="button" class="m3-seg" data-mode="boost">Boost</button>
-          <button type="button" class="m3-seg seg-mix" data-mode="mix">Auto</button>
-        </div>
-      </div>
-
-      <!-- QUICK SNAP TABS (Mobile: smooth 1-tap expand without needing to drag!) -->
-      <div class="bs-quick-tabs" id="bsQuickTabs">
-        <button type="button" class="bs-tab-pill active" data-snap="peek">Karte</button>
-        <button type="button" class="bs-tab-pill" data-snap="half">Setup &amp; Power</button>
-        <button type="button" class="bs-tab-pill" data-snap="full">Höhe &amp; Laden</button>
-      </div>
-
-      <!-- SMOOTH INNER SHEET CONTENT (Only scrolls inside sheet when expanded!) -->
-      <div class="bs-scroll-body" id="bsScrollBody">
-        <!-- Route Alternatives Comparison Strip (Shown when alternatives loaded) -->
-        <div id="routeAltsCard" class="m3-card hidden">
-          <div class="m3-card-top">
-            <span class="m3-label">Routen-Varianten vergleichen</span>
-            <span class="m3-subtext" id="routeAltsProfileLabel">Radwege</span>
-          </div>
-          <div id="routeAltsList" class="route-alts-grid"></div>
-        </div>
-
-        <!-- Smart Recommendation Banner -->
-        <div id="recommendationBanner" class="m3-banner hidden" aria-live="polite"></div>
-
-        <!-- Surface & Road Quietness Card (Komoot-style bar from BRouter WayTags) -->
-        <div id="surfaceCard" class="m3-card surface-card hidden">
-          <div class="m3-card-top">
-            <span class="m3-label">Untergrund &amp; Wege</span>
-            <span class="surface-quiet-pill" id="surfaceQuietBadge">🛡️ --% ruhig</span>
-          </div>
-          <div class="surface-bar" aria-hidden="true">
-            <div class="sbar-paved" id="sbarPaved" style="width: 70%"></div>
-            <div class="sbar-cobble" id="sbarCobble" style="width: 10%"></div>
-            <div class="sbar-gravel" id="sbarGravel" style="width: 20%"></div>
-          </div>
-          <div class="surface-legend" id="surfaceLegend"></div>
-        </div>
-
-        <!-- 4 Clean Tonal Pop-up Setting Pills (Google Style) -->
-        <div class="m3-tile-grid">
-          <button type="button" class="m3-tile" data-open-sheet="bikeSheet">
-            <span class="m3-tile-icon blue">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg>
-            </span>
-            <span class="m3-tile-text">
-              <strong>Bike &amp; Gewicht</strong>
-              <small id="tileBikeSub">111,5 kg · Stollen</small>
-            </span>
-          </button>
-
-          <button type="button" class="m3-tile" data-open-sheet="batterySheet">
-            <span class="m3-tile-icon green">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><path d="M11 10l-2 2h4l-2 2"/></svg>
-            </span>
-            <span class="m3-tile-text">
-              <strong>Akku &amp; Lader</strong>
-              <small id="tileBatterySub">720 Wh · 5 A</small>
-            </span>
-          </button>
-
-          <button type="button" class="m3-tile" data-open-sheet="weatherSheet">
-            <span class="m3-tile-icon amber">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.59 4.59A2 2 0 1 1 11 8H2m10.59 11.41A2 2 0 1 0 14 16H2m15.73-8.27A2.5 2.5 0 1 1 19.5 12H2"/></svg>
-            </span>
-            <span class="m3-tile-text">
-              <strong>Wetter &amp; M510</strong>
-              <small id="tileWeatherSub">15 °C · 14 A</small>
-            </span>
-          </button>
-
-          <button type="button" class="m3-tile" id="openLearnBtn">
-            <span class="m3-tile-icon purple">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-            </span>
-            <span class="m3-tile-text">
-              <strong>Selbstlernen</strong>
-              <small id="learnBtnSub">0 Fahrten</small>
-            </span>
-          </button>
-        </div>
-
-        <!-- Effort & Live Power Split Card (P_gesamt = P_Motor + P_Mensch) -->
-        <div class="m3-card">
-          <div class="m3-card-top">
-            <span class="m3-label">Eigenleistung</span>
-            <span class="m3-value-pill" id="humanPowerVal">145 W</span>
-          </div>
-          <div class="m3-effort-bar" id="humanPresets">
-            <button type="button" class="m3-effort-btn" data-human="80">Locker</button>
-            <button type="button" class="m3-effort-btn active" data-human="145">Moderat</button>
-            <button type="button" class="m3-effort-btn" data-human="230">Ballern</button>
-          </div>
-          <input type="range" id="humanPowerSlider" class="m3-slider" min="50" max="300" step="5" value="145" aria-label="Eigenleistung in Watt" />
-
-          <div class="m3-power-box">
-            <div class="m3-power-head">
-              <span>P<sub>ges</sub> = P<sub>Mot</sub> + P<sub>Du</sub> <em id="eqContextLabel"></em></span>
-              <strong id="eqTotalW">348 W</strong>
-            </div>
-            <div class="m3-power-track" aria-hidden="true">
-              <div class="m3-power-motor" id="powerBarMotor" style="width: 58%"></div>
-              <div class="m3-power-human" id="powerBarHuman" style="width: 42%"></div>
-            </div>
-            <div class="m3-power-sub">
-              <span><i class="pdot pdot-mot"></i>Motor <b id="eqMotorW">203 W</b></span>
-              <span><i class="pdot pdot-hum"></i>Du <b id="eqHumanW">145 W</b></span>
-            </div>
-            <div class="m3-power-avg" id="eqRouteAvg">Ø Route: --</div>
-          </div>
-          <p class="m3-mix-note hidden" id="mixBreakdownNote"></p>
-        </div>
-
-        <!-- Detailed Mini KPI Row -->
-        <div class="m3-mini-stats">
-          <div class="m3-stat-pill"><span>Ø Tempo</span><strong id="kpiDurationSub">-- km/h</strong></div>
-          <div class="m3-stat-pill"><span>Reichweite</span><strong id="kpiSocSub">~-- km</strong></div>
-          <div class="m3-stat-pill"><span>Ø Leistung</span><strong id="kpiPowerSub">-- W</strong></div>
-        </div>
-
-        <!-- Charging Stops (Shown only when needed) -->
-        <div class="m3-card hidden" id="stopsCard">
-          <div class="m3-card-top">
-            <span class="m3-label">Ladestopps</span>
-            <span class="m3-badge-warn" id="stopsCountBadge">1 Stopp</span>
-          </div>
-          <div id="stopsList" class="stops-list"></div>
-        </div>
-
-        <!-- Synchronized Elevation & Battery Profile -->
-        <div class="m3-card">
-          <div class="m3-card-top">
-            <span class="m3-label">Höhe &amp; Akkuverlauf</span>
-            <span class="m3-chart-readout">
-              <span id="readoutKm">0,0 km</span> · <span id="readoutElev">-- m</span> · <span id="readoutGrade">0%</span> · <b id="readoutSoc">--%</b>
-            </span>
-          </div>
-          <div class="chart-wrap" id="chartWrap">
-            <svg id="profileChart" class="profile-svg" viewBox="0 0 640 185" preserveAspectRatio="none" role="img" aria-label="Höhenprofil und Akkukurve"></svg>
-          </div>
-        </div>
-      </div>
-    </section>
+    <!-- 5. GLOVE-FRIENDLY EDITORIAL BOTTOM DOCK (4 Crisp Geometric Tabs) -->
+    <nav class="m26-dock" aria-label="Hauptnavigation">
+      <button type="button" class="m26-dock-tab active" data-dock-tab="map" aria-current="page">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"/><line x1="8" y1="2" x2="8" y2="18"/><line x1="16" y1="6" x2="16" y2="22"/></svg>
+        <span>Karte</span>
+      </button>
+      <button type="button" class="m26-dock-tab" data-dock-tab="battery">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="18" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/><line x1="6" y1="10" x2="6" y2="14"/><line x1="10" y1="10" x2="10" y2="14"/><line x1="14" y1="10" x2="14" y2="14"/></svg>
+        <span>Akku</span>
+      </button>
+      <button type="button" class="m26-dock-tab" data-dock-tab="routes">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+        <span>Touren</span>
+      </button>
+      <button type="button" class="m26-dock-tab" data-dock-tab="bike">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17.5" r="3.5"/><circle cx="18.5" cy="17.5" r="3.5"/><path d="M15 6a1 1 0 1 0 0-2 1 1 0 0 0 0 2zm-3 11.5V14l-3-3 4-3 2 3h2"/></svg>
+        <span>Bike</span>
+      </button>
+    </nav>
   </div>
 
-  <!-- ==================== MATERIAL 3 MODAL POP-UP SHEETS ==================== -->
+  <!-- ==================== MATTE EDITORIAL OVERLAY DIALOGS ==================== -->
 
-  <!-- Sheet 0: Account & Cloud Sync (Optional Firebase Spark) -->
+  <!-- Modal 1: Account & Cloud Sync (Lazy-Loaded Firebase Spark) -->
   <div id="accountSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Konto und Cloud-Sync">
     <div class="m3-dialog">
       <div class="m3-dialog-handle" aria-hidden="true"></div>
@@ -342,7 +536,6 @@
         <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
       </div>
       <div class="m3-dialog-body">
-        <!-- Logged Out View -->
         <div id="authLoggedOutView" class="m3-stack">
           <p class="m3-subtext">Optional: Melde dich an, um Lieblingsorte, Schnelltouren, Bike-Profile &amp; dein Selbstlernen kostenlos über alle Geräte zu synchronisieren. Erst beim Anmelden wird eine Verbindung zu Google Firebase (EU) aufgebaut — ohne Konto bleibt alles 100 % lokal.</p>
 
@@ -377,10 +570,9 @@
           </div>
         </div>
 
-        <!-- Logged In View -->
         <div id="authLoggedInView" class="m3-stack hidden">
           <div class="account-profile-card">
-            <div class="account-big-avatar" id="accountBigAvatar">O</div>
+            <div class="account-big-avatar" id="accountBigAvatar">M</div>
             <div class="account-profile-meta">
               <strong id="accountUserName">Fahrer</strong>
               <small id="accountUserEmail">--</small>
@@ -401,231 +593,7 @@
     </div>
   </div>
 
-  <!-- Sheet 0b: Favorite Places & Custom Quick Tours -->
-  <div id="placesSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Lieblingsorte und Schnelltouren">
-    <div class="m3-dialog">
-      <div class="m3-dialog-handle" aria-hidden="true"></div>
-      <div class="m3-dialog-head">
-        <h2>Orte &amp; Schnelltouren</h2>
-        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
-      </div>
-      <div class="m3-dialog-body">
-        <div class="m3-effort-bar cols-2" id="placesModalTabs">
-          <button type="button" class="m3-effort-btn active" data-places-tab="places">⭐ Lieblingsorte</button>
-          <button type="button" class="m3-effort-btn" data-places-tab="tours">⚡ Schnelltouren</button>
-        </div>
-
-        <!-- Tab 1: Lieblingsorte -->
-        <div id="placesTabContent" class="m3-stack">
-          <div id="placesList" class="places-list"></div>
-
-          <div class="m3-tonal-box">
-            <strong>Neuen Lieblingsort anlegen</strong>
-            <div class="icon-picker-row" id="placeIconPicker" role="radiogroup" aria-label="Symbol wählen">
-              <button type="button" class="icon-pick active" data-icon="🏠">🏠</button>
-              <button type="button" class="icon-pick" data-icon="💼">💼</button>
-              <button type="button" class="icon-pick" data-icon="🌲">🌲</button>
-              <button type="button" class="icon-pick" data-icon="🛒">🛒</button>
-              <button type="button" class="icon-pick" data-icon="☕">☕</button>
-              <button type="button" class="icon-pick" data-icon="⚡">⚡</button>
-              <button type="button" class="icon-pick" data-icon="❤️">❤️</button>
-              <button type="button" class="icon-pick" data-icon="📍">📍</button>
-            </div>
-            <input type="text" id="newPlaceNameInput" class="m3-field" placeholder="Name (z. B. Zuhause, Arbeit, Wochenende)…" />
-            <div class="autocomplete-box">
-              <input type="text" id="newPlaceAddrInput" class="m3-field" placeholder="Adresse suchen…" autocomplete="off" />
-              <ul id="newPlaceSuggestions" class="m3-suggestions hidden" role="listbox"></ul>
-            </div>
-            <div class="m3-2col">
-              <button type="button" id="placeUseGpsBtn" class="m3-list-btn compact">📍 Mein GPS</button>
-              <button type="button" id="placeUseDestBtn" class="m3-list-btn compact">🎯 Aktuelles Ziel</button>
-            </div>
-            <button type="button" id="savePlaceBtn" class="m3-filled-btn full">Lieblingsort speichern</button>
-          </div>
-        </div>
-
-        <!-- Tab 2: Schnelltouren -->
-        <div id="toursTabContent" class="m3-stack hidden">
-          <div class="m3-tonal-box">
-            <strong>Aktuelle Route als Schnelltour speichern</strong>
-            <p class="m3-subtext" id="saveTourPreview">München → Tegernsee</p>
-            <input type="text" id="newTourNameInput" class="m3-field" placeholder="Name (z. B. Pendeln Büro, Sonntags-Gravel)…" />
-            <button type="button" id="saveCurrentTourBtn" class="m3-filled-btn full">★ Als Schnelltour speichern</button>
-          </div>
-
-          <div class="m3-card-top">
-            <span class="m3-label">Deine Schnelltouren</span>
-            <button type="button" id="resetDefaultToursBtn" class="m3-text-btn small">Beispiele wiederherstellen</button>
-          </div>
-          <div id="toursList" class="places-list"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sheet 1: Bike & Setup -->
-  <div id="bikeSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Bike und Gewicht">
-    <div class="m3-dialog">
-      <div class="m3-dialog-handle" aria-hidden="true"></div>
-      <div class="m3-dialog-head">
-        <h2>Bike &amp; Gewicht</h2>
-        <span class="m3-tonal-badge" id="systemWeightBadge">111,5 kg</span>
-        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
-      </div>
-      <div class="m3-dialog-body">
-        <div class="m3-group">
-          <div class="m3-card-top">
-            <span class="m3-label">Profile</span>
-            <button type="button" id="saveProfileBtn" class="m3-text-btn small">+ Neu speichern</button>
-          </div>
-          <div id="profilesRow" class="m3-chip-wrap"></div>
-        </div>
-
-        <div class="m3-2col">
-          <div class="m3-group">
-            <div class="m3-card-top"><label for="riderKgSlider" class="m3-label">Fahrer</label><strong class="m3-num" id="riderKgVal">80 kg</strong></div>
-            <input type="range" id="riderKgSlider" class="m3-slider" min="45" max="135" step="1" value="80" />
-          </div>
-          <div class="m3-group">
-            <div class="m3-card-top"><label for="cargoKgSlider" class="m3-label">Zuladung</label><strong class="m3-num" id="cargoKgVal">5 kg</strong></div>
-            <input type="range" id="cargoKgSlider" class="m3-slider" min="0" max="55" step="1" value="5" />
-          </div>
-        </div>
-
-        <div class="m3-group">
-          <div class="m3-card-top"><label for="bikeKgSlider" class="m3-label">Radgewicht</label><strong class="m3-num" id="bikeKgVal">26,5 kg</strong></div>
-          <input type="range" id="bikeKgSlider" class="m3-slider" min="20" max="36" step="0.5" value="26.5" />
-        </div>
-
-        <div class="m3-group">
-          <span class="m3-label">Reifen</span>
-          <div class="m3-2col" id="tirePresets">
-            <button type="button" class="m3-choice active" data-tire="mtb_knobby">MTB Stollen<small>Schwalbe / Maxxis</small></button>
-            <button type="button" class="m3-choice" data-tire="cargo_allround">Big Ben Plus<small>Cargo 55 mm</small></button>
-            <button type="button" class="m3-choice" data-tire="urban_fast">Urban Schnell<small>Contact Urban</small></button>
-            <button type="button" class="m3-choice" data-tire="gravel_wet">Schotter / Nass<small>Hoher Rollwid.</small></button>
-          </div>
-        </div>
-
-        <div class="m3-group">
-          <span class="m3-label">Front-Rack (Aero)</span>
-          <div class="m3-3col" id="aeroPresets">
-            <button type="button" class="m3-choice active" data-aero="empty">Leer<small>0,50 m²</small></button>
-            <button type="button" class="m3-choice" data-aero="normal">Beladen<small>0,63 m²</small></button>
-            <button type="button" class="m3-choice" data-aero="bulky">Sperrig<small>0,84 m²</small></button>
-          </div>
-        </div>
-
-        <div class="m3-group">
-          <span class="m3-label">Stop-&amp;-Go</span>
-          <div class="m3-3col" id="stopGoPresets">
-            <button type="button" class="m3-choice" data-stopgo="rural">Überland</button>
-            <button type="button" class="m3-choice active" data-stopgo="mixed">Gemischt</button>
-            <button type="button" class="m3-choice" data-stopgo="city">Stadt</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sheet 2: Battery & Charger -->
-  <div id="batterySheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Akku und Ladegerät">
-    <div class="m3-dialog">
-      <div class="m3-dialog-handle" aria-hidden="true"></div>
-      <div class="m3-dialog-head">
-        <h2>Akku &amp; Lader</h2>
-        <span class="m3-tonal-badge" id="batterySummaryBadge">720 Wh</span>
-        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
-      </div>
-      <div class="m3-dialog-body">
-        <div class="m3-switch-row">
-          <div>
-            <strong>Dual-Akku-Mode</strong>
-            <small>2 × <span id="singleWhText">720</span> Wh · +4,0 kg</small>
-          </div>
-          <label class="m3-switch" aria-label="Dual-Akku aktivieren">
-            <input type="checkbox" id="dualBatteryToggle" />
-            <span class="m3-switch-track"></span>
-          </label>
-        </div>
-
-        <div class="m3-group">
-          <span class="m3-label">48V Ladegerät</span>
-          <div class="m3-2col" id="chargerPresets">
-            <button type="button" class="m3-choice active" data-charger="5">5 A Schnell<small>0→80 % ca. 2,4 h</small></button>
-            <button type="button" class="m3-choice" data-charger="3">3 A Standard<small>0→80 % ca. 4,0 h</small></button>
-          </div>
-        </div>
-
-        <div class="m3-group">
-          <div class="m3-card-top"><label for="startSocSlider" class="m3-label">Start-Akku</label><strong class="m3-num" id="startSocVal">100 %</strong></div>
-          <input type="range" id="startSocSlider" class="m3-slider" min="20" max="100" step="5" value="100" />
-        </div>
-
-        <div class="m3-2col">
-          <div class="m3-group">
-            <div class="m3-card-top"><label for="batteryWhSlider" class="m3-label">Einzelakku</label><strong class="m3-num" id="batteryWhVal">720 Wh</strong></div>
-            <input type="range" id="batteryWhSlider" class="m3-slider" min="480" max="1000" step="20" value="720" />
-          </div>
-          <div class="m3-group">
-            <div class="m3-card-top"><label for="reserveSlider" class="m3-label">Reserve</label><strong class="m3-num" id="reserveVal">15 %</strong></div>
-            <input type="range" id="reserveSlider" class="m3-slider" min="5" max="25" step="1" value="15" />
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sheet 3: Weather & M510 -->
-  <div id="weatherSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Wetter und Motor">
-    <div class="m3-dialog">
-      <div class="m3-dialog-handle" aria-hidden="true"></div>
-      <div class="m3-dialog-head">
-        <h2>Wetter &amp; M510</h2>
-        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
-      </div>
-      <div class="m3-dialog-body">
-        <div class="m3-tonal-box">
-          <div class="m3-card-top">
-            <strong>Live-Wetter</strong>
-            <label class="m3-switch small-sw" aria-label="Automatisches Wetter">
-              <input type="checkbox" id="autoWeatherToggle" checked />
-              <span class="m3-switch-track"></span>
-            </label>
-          </div>
-          <p class="m3-subtext" id="weatherSummaryText">Lädt Wetter…</p>
-          <div class="m3-2col">
-            <div class="m3-group">
-              <div class="m3-card-top"><label for="windSlider" class="m3-label">Wind</label><strong class="m3-num" id="windVal">0 km/h</strong></div>
-              <input type="range" id="windSlider" class="m3-slider" min="0" max="50" step="1" value="0" />
-            </div>
-            <div class="m3-group">
-              <div class="m3-card-top"><label for="tempSlider" class="m3-label">Temp</label><strong class="m3-num" id="tempVal">15 °C</strong></div>
-              <input type="range" id="tempSlider" class="m3-slider" min="-5" max="35" step="1" value="15" />
-            </div>
-          </div>
-        </div>
-
-        <div class="m3-2col">
-          <div class="m3-group">
-            <div class="m3-card-top"><label for="controllerAmpsSlider" class="m3-label">M510 Limit</label><strong class="m3-num" id="controllerAmpsVal">14 A</strong></div>
-            <input type="range" id="controllerAmpsSlider" class="m3-slider" min="10" max="20" step="1" value="14" />
-          </div>
-          <div class="m3-group">
-            <div class="m3-card-top"><label for="cutoffSlider" class="m3-label">Cutoff</label><strong class="m3-num" id="cutoffVal">25 km/h</strong></div>
-            <input type="range" id="cutoffSlider" class="m3-slider" min="25" max="40" step="1" value="25" />
-          </div>
-        </div>
-
-        <div class="m3-group">
-          <div class="m3-card-top"><label for="calibrationSlider" class="m3-label">Manuelle Kalibrierung</label><strong class="m3-num" id="calibrationVal">0 %</strong></div>
-          <input type="range" id="calibrationSlider" class="m3-slider" min="-20" max="20" step="1" value="0" />
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Sheet 4: Self-Learning -->
+  <!-- Modal 2: Self-Learning -->
   <div id="learnModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Selbstlernen">
     <div class="m3-dialog">
       <div class="m3-dialog-handle" aria-hidden="true"></div>
@@ -675,27 +643,26 @@
     </div>
   </div>
 
-  <!-- Sheet 5: Overflow Menu -->
+  <!-- Modal 3: Overflow Menu -->
   <div id="menuSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Menü">
     <div class="m3-dialog">
       <div class="m3-dialog-handle" aria-hidden="true"></div>
       <div class="m3-dialog-head">
-        <h2>Monte 26</h2>
+        <h2>MONTE 26</h2>
         <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
       </div>
       <div class="m3-dialog-body">
-        <!-- Theme Selector -->
         <div class="m3-group">
-          <span class="m3-label">Darstellung (OLED-Akku-Sparer)</span>
+          <span class="m3-label">Darstellung</span>
           <div class="m3-effort-bar" id="themeModeSelector">
-            <button type="button" class="m3-effort-btn" data-theme-choice="light">☀️ Hell</button>
-            <button type="button" class="m3-effort-btn active" data-theme-choice="auto">🌗 Auto</button>
-            <button type="button" class="m3-effort-btn" data-theme-choice="dark">🌙 OLED</button>
+            <button type="button" class="m3-effort-btn" data-theme-choice="light">Naturpapier</button>
+            <button type="button" class="m3-effort-btn active" data-theme-choice="auto">Auto</button>
+            <button type="button" class="m3-effort-btn" data-theme-choice="dark">OLED Dunkel</button>
           </div>
         </div>
 
         <button type="button" id="openAccountMenuBtn" class="m3-list-btn">☁️ Konto &amp; Cloud-Sync</button>
-        <button type="button" id="openPlacesMenuBtn" class="m3-list-btn">⭐ Lieblingsorte &amp; Schnelltouren</button>
+        <button type="button" id="openLearnMenuBtn" class="m3-list-btn">📈 Selbstlernen &amp; Backup</button>
         <button type="button" id="exportGpxBtn" class="m3-list-btn" disabled>📥 Route &amp; Ladestopps als GPX laden</button>
         <button type="button" id="openExtMapsMenuBtn" class="m3-list-btn">🗺️ Ziel in Apple / Google Maps öffnen</button>
         <button type="button" id="openAboutMenuBtn" class="m3-list-btn">ℹ️ Über, Datenschutz &amp; Rechtliches</button>
@@ -704,12 +671,12 @@
           <strong>Als App installieren</strong>
           <p class="m3-subtext">iPhone: Safari → Teilen → „Zum Home-Bildschirm“ · Android: Chrome → ⋮ → „App installieren“</p>
         </div>
-        <p class="m3-credit">Monte 26 · Inoffizielles Community-Projekt · © OpenStreetMap · BRouter · Open-Meteo</p>
+        <p class="m3-credit">MONTE 26 · Inoffizielles Community-Projekt · © OpenStreetMap · BRouter · Open-Meteo</p>
       </div>
     </div>
   </div>
 
-  <!-- Sheet 6: About, Privacy, Trademark & Liability -->
+  <!-- Modal 4: About, Privacy, Trademark & Liability -->
   <div id="aboutSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Über, Datenschutz und Rechtliches">
     <div class="m3-dialog">
       <div class="m3-dialog-handle" aria-hidden="true"></div>
@@ -719,9 +686,9 @@
       </div>
       <div class="m3-dialog-body">
         <div class="m3-tonal-box">
-          <strong>Monte 26 · Inoffizielles Community-Projekt</strong>
+          <strong>MONTE 26 · Inoffizielles Community-Projekt</strong>
           <p class="m3-subtext">Kostenloser, werbefreier Reichweiten-, Radweg-, Gravel- &amp; Live-Cockpit-Planer für E-Lastenräder (vorkalibriert u. a. für Omnium Mini-Max DIY + Bafang M510 48V).</p>
-          <p class="m3-subtext"><strong>Markenhinweis:</strong> Monte 26 ist ein unabhängiges Hobby- &amp; Community-Projekt und steht in keiner Verbindung zu <em>Omnium Cargo ApS</em> oder <em>Bafang Electric</em>. Markennamen dienen ausschließlich der technischen Kompatibilitätsbeschreibung.</p>
+          <p class="m3-subtext"><strong>Markenhinweis:</strong> MONTE 26 ist ein unabhängiges Hobby- &amp; Community-Projekt und steht in keiner Verbindung zu <em>Omnium Cargo ApS</em> oder <em>Bafang Electric</em>. Markennamen dienen ausschließlich der technischen Kompatibilitätsbeschreibung.</p>
         </div>
 
         <div class="m3-tonal-box hidden" id="supportBox">
@@ -780,7 +747,7 @@
       <div id="cockpitStatusToast" class="m3-snackbar cockpit-toast hidden"></div>
     </div>
 
-    <!-- OLED Pure-Black Eco-Tacho (Saves 25-30% iPhone OLED display battery!) -->
+    <!-- OLED Pure-Black Eco-Tacho -->
     <div class="cockpit-eco-view hidden" id="cockpitEcoView">
       <div class="eco-pill-tag">⚡ OLED Eco-Tacho · Karte pausiert</div>
       <div class="eco-speed-wrap">
@@ -825,9 +792,9 @@
   </div>
 
   <script src="../lib/leaflet/leaflet.js"></script>
-  <script type="module" src="./firebase-sync.js?v=212"></script>
-  <script src="./physics.js?v=212"></script>
-  <script src="./api.js?v=212"></script>
-  <script src="./app.js?v=212"></script>
+  <script type="module" src="./firebase-sync.js?v=220"></script>
+  <script src="./physics.js?v=220"></script>
+  <script src="./api.js?v=220"></script>
+  <script src="./app.js?v=220"></script>
 </body>
 </html>

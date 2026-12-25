@@ -1,13 +1,13 @@
 {
-  "name": "Monte 26 · E-Cargo Reichweite & Routing",
-  "short_name": "Monte 26",
-  "description": "Monte 26: Selbstlernender E-Cargo Reichweiten-, Radweg- & Gravel-Planer mit Lieblingsorten, Cloud-Sync & OLED-Live-Cockpit.",
+  "name": "MONTE 26 · E-Cargo Reichweite & Routing",
+  "short_name": "MONTE 26",
+  "description": "MONTE 26: Selbstlernender E-Cargo Reichweiten-, Radweg- & Gravel-Planer mit Lieblingsorten, Cloud-Sync & OLED-Live-Cockpit.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#FFFFFF",
-  "theme_color": "#FFFFFF",
+  "background_color": "#F4EFE6",
+  "theme_color": "#243B32",
   "lang": "de",
   "icons": [
     {
