@@ -14,12 +14,8 @@
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./icons/apple-touch-icon.png" />
 
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="./styles.css?v=211" />
+  <link rel="stylesheet" href="../lib/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="./styles.css?v=212" />
 </head>
 <body>
   <!-- FULL-VIEWPORT 100dvh GOOGLE-MAPS-STYLE APP SHELL (ZERO PAGE SCROLL) -->
@@ -348,7 +344,7 @@
       <div class="m3-dialog-body">
         <!-- Logged Out View -->
         <div id="authLoggedOutView" class="m3-stack">
-          <p class="m3-subtext">Optional: Melde dich an, um Lieblingsorte, Schnelltouren, Bike-Profile &amp; dein Selbstlernen kostenlos über alle Geräte zu synchronisieren.</p>
+          <p class="m3-subtext">Optional: Melde dich an, um Lieblingsorte, Schnelltouren, Bike-Profile &amp; dein Selbstlernen kostenlos über alle Geräte zu synchronisieren. Erst beim Anmelden wird eine Verbindung zu Google Firebase (EU) aufgebaut — ohne Konto bleibt alles 100 % lokal.</p>
 
           <div class="m3-effort-bar cols-2" id="authModeTabs">
             <button type="button" class="m3-effort-btn active" data-auth-tab="login">Anmelden</button>
@@ -702,29 +698,30 @@
         <button type="button" id="openPlacesMenuBtn" class="m3-list-btn">⭐ Lieblingsorte &amp; Schnelltouren</button>
         <button type="button" id="exportGpxBtn" class="m3-list-btn" disabled>📥 Route &amp; Ladestopps als GPX laden</button>
         <button type="button" id="openExtMapsMenuBtn" class="m3-list-btn">🗺️ Ziel in Apple / Google Maps öffnen</button>
-        <button type="button" id="openAboutMenuBtn" class="m3-list-btn">ℹ️ Über, Datenschutz &amp; Unterstützen</button>
+        <button type="button" id="openAboutMenuBtn" class="m3-list-btn">ℹ️ Über, Datenschutz &amp; Rechtliches</button>
         <a href="../" class="m3-list-btn">↩️ Zur klassischen Version 1.0 wechseln</a>
         <div class="m3-tonal-box">
           <strong>Als App installieren</strong>
           <p class="m3-subtext">iPhone: Safari → Teilen → „Zum Home-Bildschirm“ · Android: Chrome → ⋮ → „App installieren“</p>
         </div>
-        <p class="m3-credit">Karten © OpenStreetMap · BRouter · Open-Meteo</p>
+        <p class="m3-credit">Inoffizielles Community-Projekt · © OpenStreetMap · BRouter · Open-Meteo</p>
       </div>
     </div>
   </div>
 
-  <!-- Sheet 6: About, Privacy & Support -->
-  <div id="aboutSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Über und Datenschutz">
+  <!-- Sheet 6: About, Privacy, Trademark & Liability -->
+  <div id="aboutSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Über, Datenschutz und Rechtliches">
     <div class="m3-dialog">
       <div class="m3-dialog-handle" aria-hidden="true"></div>
       <div class="m3-dialog-head">
-        <h2>Über &amp; Datenschutz</h2>
+        <h2>Über &amp; Rechtliches</h2>
         <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
       </div>
       <div class="m3-dialog-body">
         <div class="m3-tonal-box">
-          <strong>Omnium Range 2.1 · DIY E-Cargo</strong>
-          <p class="m3-subtext">Kostenloser Reichweiten-, Radweg-, Gravel- &amp; Live-Cockpit-Planer für E-Lastenräder (kalibriert auf Omnium Mini-Max + Bafang M510 48V).</p>
+          <strong>Omnium Range 2.1 · Inoffizielles Community-Projekt</strong>
+          <p class="m3-subtext">Kostenloser, werbefreier Reichweiten-, Radweg-, Gravel- &amp; Live-Cockpit-Planer für E-Lastenräder (kalibriert u. a. für Omnium Mini-Max DIY + Bafang M510 48V).</p>
+          <p class="m3-subtext"><strong>Markenhinweis:</strong> Dies ist ein unabhängiges Hobby- &amp; Community-Projekt und steht in keiner Verbindung zu <em>Omnium Cargo ApS</em> oder <em>Bafang Electric</em>. Markennamen dienen ausschließlich der technischen Kompatibilitätsbeschreibung.</p>
         </div>
 
         <div class="m3-tonal-box hidden" id="supportBox">
@@ -734,12 +731,24 @@
         </div>
 
         <div class="m3-group">
-          <span class="m3-label">Datenschutz (kurz &amp; transparent)</span>
-          <p class="m3-subtext">• <strong>Ohne Konto:</strong> Alle Einstellungen, Orte, Schnelltouren und Fahrten bleiben ausschließlich lokal auf deinem Gerät (localStorage).</p>
-          <p class="m3-subtext">• <strong>Mit optionalem Konto:</strong> Deine E-Mail-Adresse und App-Daten werden über Firebase Authentication &amp; Cloud Firestore (EU-Server) gespeichert und sind per Sicherheitsregel nur für dein eigenes Konto lesbar.</p>
-          <p class="m3-subtext">• <strong>Karten, Routing &amp; Wetter:</strong> Für Adresssuche, Routenberechnung, Wetter und Ladestationen sendet dein Browser Koordinaten direkt an offene Dienste (OpenStreetMap, CyclOSM, OpenTopoMap, BRouter, Photon, Open-Meteo, Overpass). Kein Tracking, keine Werbung.</p>
+          <span class="m3-label">Haftungsausschluss (StVO &amp; Reichweite)</span>
+          <p class="m3-subtext">Alle Reichweiten-, Höhen-, Wetter- und Ladestopp-Prognosen sind unverbindliche physikalische Schätzwerte ohne Gewähr. Im Straßenverkehr gelten stets die StVO sowie die tatsächlichen Weg- und Wetterverhältnisse. Das Live-Cockpit bitte nicht während der Fahrt bedienen.</p>
         </div>
-        <p class="m3-credit">Open Data: © OpenStreetMap-Mitwirkende (ODbL) · BRouter · Open-Meteo (CC BY 4.0)</p>
+
+        <div class="m3-group">
+          <span class="m3-label">Datenschutzerklärung (DSGVO)</span>
+          <p class="m3-subtext">• <strong>Kein Tracking, keine Werbung, keine Google Fonts:</strong> Diese App nutzt weder Google Analytics noch externe Schriftarten-CDNs oder Werbe-Tracker. Es werden keine zustimmungspflichtigen Cookies gesetzt — lokale Einstellungen, Orte, Touren und Fahrten liegen ausschließlich im technisch notwendigen Gerätespeicher (<code>localStorage</code>, § 25 Abs. 2 TDDDG).</p>
+          <p class="m3-subtext">• <strong>Hosting:</strong> Bereitstellung als statische Web-App über GitHub Pages (GitHub, Inc.). Dabei verarbeitet der Hoster technisch notwendige Verbindungsdaten (z. B. IP-Adresse in Server-Logs).</p>
+          <p class="m3-subtext">• <strong>Karten, Routing, Suche, Wetter &amp; Ladestationen:</strong> Zur Anzeige der Karte und Routenberechnung sendet dein Browser direkt Anfragen (inkl. IP-Adresse und gewählter Koordinaten) an offene Dienste: OpenStreetMap (<code>tile.openstreetmap.org</code>), CyclOSM, OpenTopoMap, BRouter (<code>brouter.de</code>), OSRM (<code>routing.openstreetmap.de</code>), Photon (<code>photon.komoot.io</code>), Open-Meteo (<code>api.open-meteo.com</code>) und Overpass API. GPS-Standortdaten verlassen dein Gerät nur, wenn du aktiv GPS nutzt (für Routing/Adressauflösung).</p>
+          <p class="m3-subtext">• <strong>Optionaler Cloud-Sync (erst bei Anmeldung):</strong> Das Firebase-SDK wird erst geladen, wenn du dich aktiv anmeldest. Dann werden deine E-Mail-Adresse (Firebase Authentication) sowie deine gespeicherten App-Daten (Cloud Firestore, EU-Standort) zur geräteübergreifenden Synchronisation verarbeitet. Du kannst dein Konto jederzeit abmelden oder Daten löschen.</p>
+        </div>
+
+        <div class="m3-tonal-box hidden" id="imprintBox">
+          <strong>Impressum (§ 5 DDG)</strong>
+          <p class="m3-subtext" id="imprintContent" style="white-space: pre-line;"></p>
+        </div>
+
+        <p class="m3-credit">Open Data: © OpenStreetMap-Mitwirkende (ODbL) · BRouter · Open-Meteo (CC BY 4.0) · Leaflet (BSD-2)</p>
       </div>
     </div>
   </div>
@@ -815,10 +824,10 @@
     </div>
   </div>
 
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script type="module" src="./firebase-sync.js?v=210"></script>
-  <script src="./physics.js?v=210"></script>
-  <script src="./api.js?v=210"></script>
-  <script src="./app.js?v=210"></script>
+  <script src="../lib/leaflet/leaflet.js"></script>
+  <script type="module" src="./firebase-sync.js?v=212"></script>
+  <script src="./physics.js?v=212"></script>
+  <script src="./api.js?v=212"></script>
+  <script src="./app.js?v=212"></script>
 </body>
 </html>

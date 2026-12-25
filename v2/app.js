@@ -11,6 +11,8 @@
 
   // Optional donation/support URL (e.g. 'https://ko-fi.com/...' or 'https://paypal.me/...')
   const SUPPORT_URL = '';
+  // Optional Impressum (§ 5 DDG) for public/donation releases: ['Max Mustermann', 'Musterstr. 1, 12345 Ort', 'kontakt@beispiel.de']
+  const IMPRINT_LINES = [];
 
   const DEFAULT_QUICK_TOURS = [
     {
@@ -2385,6 +2387,12 @@
   if (SUPPORT_URL && el.supportBox && el.supportLinkBtn) {
     el.supportLinkBtn.href = SUPPORT_URL;
     el.supportBox.classList.remove('hidden');
+  }
+  const imprintBox = document.getElementById('imprintBox');
+  const imprintContent = document.getElementById('imprintContent');
+  if (Array.isArray(IMPRINT_LINES) && IMPRINT_LINES.length > 0 && imprintBox && imprintContent) {
+    imprintContent.textContent = IMPRINT_LINES.join('\n');
+    imprintBox.classList.remove('hidden');
   }
 
   window.addEventListener('resize', () => {

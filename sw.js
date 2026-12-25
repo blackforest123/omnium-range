@@ -1,4 +1,4 @@
-const CACHE_NAME = 'omnium-range-v4';
+const CACHE_NAME = 'omnium-range-v5';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -7,6 +7,8 @@ const STATIC_ASSETS = [
   './api.js',
   './app.js',
   './manifest.webmanifest',
+  './lib/leaflet/leaflet.css',
+  './lib/leaflet/leaflet.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
@@ -21,7 +23,11 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(
+        keys
+          .filter((k) => !k.startsWith('omnium-range-v2-') && k !== CACHE_NAME)
+          .map((k) => caches.delete(k))
+      )
     ).then(() => self.clients.claim())
   );
 });

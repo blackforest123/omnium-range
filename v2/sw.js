@@ -1,4 +1,4 @@
-const CACHE_NAME = 'omnium-range-v2-app-5';
+const CACHE_NAME = 'omnium-range-v2-app-6';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -8,6 +8,8 @@ const STATIC_ASSETS = [
   './api.js',
   './app.js',
   './manifest.webmanifest',
+  '../lib/leaflet/leaflet.css',
+  '../lib/leaflet/leaflet.js',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

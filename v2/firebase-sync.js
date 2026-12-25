@@ -1,27 +1,10 @@
 /**
- * Omnium Range 2.1 — Optional Firebase Auth & Firestore Cloud Sync
- * Runs 100% on Firebase Spark Plan (free, EU Firestore, 1 doc per user).
- * App remains fully functional offline / without login.
+ * Omnium Range 2.1 — Strictly Lazy-Loaded Firebase Auth & Firestore Cloud Sync
+ * DSGVO-friendly: ZERO connections to Google / gstatic.com until the user actively
+ * signs in or has an active cloud session on this device.
  */
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
-import {
-  getAuth,
-  onAuthStateChanged,
-  signInWithEmailAndPassword,
-  createUserWithEmailAndPassword,
-  sendPasswordResetEmail,
-  signInWithPopup,
-  GoogleAuthProvider,
-  updateProfile,
-  signOut as fbSignOut,
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
-import {
-  getFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  serverTimestamp,
-} from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+const OPTIN_KEY = 'omnium_range_v2_cloud_optin';
+const FB_BASE = 'https://www.gstatic.com/firebasejs/11.6.0';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCnzgRLpm0lh6ocAGB3R0uoeWA0Gc_CgG0',
@@ -53,48 +36,80 @@ function translateError(err) {
   return map[code] || err?.message || 'Unbekannter Cloud-Fehler.';
 }
 
-let app = null;
-let auth = null;
-let db = null;
+let sdk = null;
+let initPromise = null;
 let currentUser = null;
-let ready = false;
-let initError = null;
 let saveTimer = null;
 
 function emit(name, detail) {
   window.dispatchEvent(new CustomEvent(name, { detail }));
 }
 
-try {
-  app = initializeApp(firebaseConfig);
-  auth = getAuth(app);
-  db = getFirestore(app);
-  ready = true;
+function setOptIn(val) {
+  try {
+    if (val) localStorage.setItem(OPTIN_KEY, '1');
+    else localStorage.removeItem(OPTIN_KEY);
+  } catch {}
+}
 
-  onAuthStateChanged(auth, (user) => {
-    currentUser = user
-      ? {
-          uid: user.uid,
-          email: user.email || '',
-          displayName: user.displayName || '',
-        }
-      : null;
-    emit('omnium:cloud-auth', { user: currentUser });
-  });
-} catch (err) {
-  initError = translateError(err);
-  ready = false;
+function hasOptIn() {
+  try {
+    return localStorage.getItem(OPTIN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+async function ensureInitialized() {
+  if (sdk) return sdk;
+  if (initPromise) return initPromise;
+
+  initPromise = (async () => {
+    try {
+      const [appMod, authMod, fsMod] = await Promise.all([
+        import(`${FB_BASE}/firebase-app.js`),
+        import(`${FB_BASE}/firebase-auth.js`),
+        import(`${FB_BASE}/firebase-firestore.js`),
+      ]);
+
+      const app = appMod.initializeApp(firebaseConfig);
+      const auth = authMod.getAuth(app);
+      const db = fsMod.getFirestore(app);
+
+      sdk = { app, auth, db, authMod, fsMod };
+
+      authMod.onAuthStateChanged(auth, (user) => {
+        currentUser = user
+          ? {
+              uid: user.uid,
+              email: user.email || '',
+              displayName: user.displayName || '',
+            }
+          : null;
+        if (currentUser) setOptIn(true);
+        emit('omnium:cloud-auth', { user: currentUser });
+      });
+
+      return sdk;
+    } catch (err) {
+      initPromise = null;
+      throw new Error(translateError(err));
+    }
+  })();
+
+  return initPromise;
 }
 
 const cloudApi = {
-  isReady: () => ready,
-  getInitError: () => initError,
+  isReady: () => true,
+  isLoaded: () => Boolean(sdk),
   getUser: () => currentUser,
 
   async signInEmail(email, password) {
-    if (!ready) throw new Error(initError || 'Firebase nicht bereit.');
+    const s = await ensureInitialized();
     try {
-      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const cred = await s.authMod.signInWithEmailAndPassword(s.auth, email.trim(), password);
+      setOptIn(true);
       return cred.user;
     } catch (err) {
       throw new Error(translateError(err));
@@ -102,11 +117,12 @@ const cloudApi = {
   },
 
   async signUpEmail(email, password, displayName = '') {
-    if (!ready) throw new Error(initError || 'Firebase nicht bereit.');
+    const s = await ensureInitialized();
     try {
-      const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
+      const cred = await s.authMod.createUserWithEmailAndPassword(s.auth, email.trim(), password);
+      setOptIn(true);
       if (displayName && displayName.trim()) {
-        await updateProfile(cred.user, { displayName: displayName.trim().slice(0, 32) }).catch(() => {});
+        await s.authMod.updateProfile(cred.user, { displayName: displayName.trim().slice(0, 32) }).catch(() => {});
       }
       return cred.user;
     } catch (err) {
@@ -115,10 +131,11 @@ const cloudApi = {
   },
 
   async signInGoogle() {
-    if (!ready) throw new Error(initError || 'Firebase nicht bereit.');
+    const s = await ensureInitialized();
     try {
-      const provider = new GoogleAuthProvider();
-      const cred = await signInWithPopup(auth, provider);
+      const provider = new s.authMod.GoogleAuthProvider();
+      const cred = await s.authMod.signInWithPopup(s.auth, provider);
+      setOptIn(true);
       return cred.user;
     } catch (err) {
       throw new Error(translateError(err));
@@ -126,26 +143,32 @@ const cloudApi = {
   },
 
   async resetPassword(email) {
-    if (!ready) throw new Error(initError || 'Firebase nicht bereit.');
     if (!email || !email.trim()) throw new Error('Bitte zuerst deine E-Mail-Adresse eingeben.');
+    const s = await ensureInitialized();
     try {
-      await sendPasswordResetEmail(auth, email.trim());
+      await s.authMod.sendPasswordResetEmail(s.auth, email.trim());
     } catch (err) {
       throw new Error(translateError(err));
     }
   },
 
   async signOut() {
-    if (!ready) return;
     clearTimeout(saveTimer);
-    await fbSignOut(auth);
+    setOptIn(false);
+    if (!sdk) {
+      currentUser = null;
+      emit('omnium:cloud-auth', { user: null });
+      return;
+    }
+    await sdk.authMod.signOut(sdk.auth);
   },
 
   async loadUserData() {
-    if (!ready || !currentUser) return null;
+    if (!currentUser) return null;
+    const s = await ensureInitialized();
     try {
-      const ref = doc(db, 'users', currentUser.uid);
-      const snap = await getDoc(ref);
+      const ref = s.fsMod.doc(s.db, 'users', currentUser.uid);
+      const snap = await s.fsMod.getDoc(ref);
       return snap.exists() ? snap.data() : null;
     } catch (err) {
       throw new Error(translateError(err));
@@ -153,15 +176,16 @@ const cloudApi = {
   },
 
   async saveUserDataNow(payload) {
-    if (!ready || !currentUser) return false;
+    if (!currentUser) return false;
     try {
-      const ref = doc(db, 'users', currentUser.uid);
-      await setDoc(
+      const s = await ensureInitialized();
+      const ref = s.fsMod.doc(s.db, 'users', currentUser.uid);
+      await s.fsMod.setDoc(
         ref,
         {
           ...payload,
           updatedAtMs: Date.now(),
-          updatedAt: serverTimestamp(),
+          updatedAt: s.fsMod.serverTimestamp(),
           schemaVersion: 21,
         },
         { merge: true }
@@ -175,7 +199,7 @@ const cloudApi = {
   },
 
   scheduleSave(payloadProvider, delayMs = 1400) {
-    if (!ready || !currentUser) return;
+    if (!currentUser) return;
     clearTimeout(saveTimer);
     saveTimer = setTimeout(() => {
       if (!currentUser) return;
@@ -186,4 +210,9 @@ const cloudApi = {
 };
 
 window.OmniumCloud = cloudApi;
-emit('omnium:cloud-ready', { ready, user: currentUser });
+emit('omnium:cloud-ready', { ready: true, user: currentUser });
+
+// Only auto-connect Firebase on page load if this user previously opted into Cloud Sync
+if (hasOptIn()) {
+  ensureInitialized().catch(() => {});
+}
