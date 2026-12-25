@@ -720,6 +720,9 @@ html, body {
   padding: 3px;
   border-radius: 12px;
 }
+.m3-effort-bar.cols-2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
 .m3-effort-btn {
   height: 32px;
   border: none;
