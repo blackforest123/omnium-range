@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Omnium Range 2.0 · Mini-Max M510</title>
-  <meta name="description" content="Moderner E-Cargo Reichweiten-, Höhenprofil- & Live-Cockpit-Rechner im Google-Maps-Design für Omnium Mini-Max DIY mit Bafang M510." />
-  <meta name="theme-color" content="#FFFFFF" />
+  <title>Omnium Range 2.1 · Mini-Max M510</title>
+  <meta name="description" content="Moderner E-Cargo Reichweiten-, Radweg- & Gravel-Routenplaner mit Cloud-Sync, Lieblingsorten, Selbstlernen & OLED-Live-Cockpit für Omnium Mini-Max DIY + Bafang M510." />
+  <meta name="theme-color" content="#FFFFFF" id="themeColorMeta" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Omnium 2.0" />
+  <meta name="apple-mobile-web-app-title" content="Omnium 2.1" />
 
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png" />
@@ -19,7 +19,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
-  <link rel="stylesheet" href="./styles.css?v=204" />
+  <link rel="stylesheet" href="./styles.css?v=210" />
 </head>
 <body>
   <!-- FULL-VIEWPORT 100dvh GOOGLE-MAPS-STYLE APP SHELL (ZERO PAGE SCROLL) -->
@@ -41,6 +41,12 @@
           <button type="button" id="searchExpandChevron" class="icon-circle-btn subtle" aria-label="Start &amp; Ziel bearbeiten" title="Start &amp; Ziel bearbeiten">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </button>
+          <button type="button" id="openAccountBtn" class="account-avatar-btn" aria-label="Konto &amp; Cloud-Sync" title="Konto &amp; Cloud-Sync">
+            <span id="accountAvatarText">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+            </span>
+            <span class="sync-dot hidden" id="accountSyncDot" aria-hidden="true"></span>
+          </button>
           <button type="button" id="openMenuBtn" class="icon-circle-btn subtle" aria-label="Menü" title="Menü &amp; Export">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
           </button>
@@ -48,6 +54,9 @@
 
         <!-- Expandable Start & Ziel Inputs (Clean Material Filled Fields) -->
         <div class="search-expanded hidden" id="searchExpanded">
+          <!-- Favorite Places Quick Row inside Search -->
+          <div class="fav-quick-row" id="searchFavRow" aria-label="Lieblingsorte"></div>
+
           <div class="m3-input-row">
             <span class="route-dot dot-start" aria-hidden="true"></span>
             <div class="autocomplete-box">
@@ -79,21 +88,32 @@
           </div>
 
           <div class="search-expanded-footer">
-            <select id="demoRouteSelect" class="m3-select-chip" aria-label="Beispiel-Tour">
-              <option value="">Schnell-Tour wählen</option>
-              <option value="munich">München → Tegernsee</option>
-              <option value="freiburg">Freiburg → Titisee</option>
-              <option value="berlin">Berlin → Potsdam</option>
+            <select id="demoRouteSelect" class="m3-select-chip" aria-label="Schnelltour wählen">
+              <option value="">Schnelltour wählen</option>
             </select>
+            <button type="button" id="quickSaveTourBtn" class="m3-field-btn" title="Aktuelle Route als Schnelltour speichern" aria-label="Schnelltour speichern">★</button>
             <button type="button" id="calcRouteBtn" class="m3-filled-btn">
-              <span id="calcBtnText">Route planen</span>
+              <span id="calcBtnText">Planen</span>
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Horizontal Translucent Google-Maps Filter Chips -->
-      <div class="floating-chips" role="toolbar" aria-label="Schnelloptionen">
+      <!-- Horizontal Translucent Google-Maps Filter & Favorites Chips -->
+      <div class="floating-chips" id="floatingChips" role="toolbar" aria-label="Schnelloptionen">
+        <button type="button" id="openPlacesChip" class="m3-chip">
+          <span>⭐ Orte &amp; Touren</span>
+        </button>
+
+        <select id="routeProfileSelect" class="m3-chip m3-chip-select" aria-label="Routing-Profil">
+          <option value="safety">🛡️ Radwege &amp; Ruhig</option>
+          <option value="trekking">🚲 Allround</option>
+          <option value="gravel">🪨 Gravel &amp; Wald</option>
+          <option value="lowtraffic">⚡ Wenig Verkehr</option>
+          <option value="flat">🏞️ Flach / Fluss</option>
+          <option value="mtb">⛰️ MTB / Trail</option>
+        </select>
+
         <button type="button" id="roundTripChip" class="m3-chip" aria-pressed="false">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
           <span>Hin &amp; Zurück</span>
@@ -104,11 +124,12 @@
           <span id="headerDualLabel">720 Wh</span>
         </button>
 
-        <select id="routeProfileSelect" class="m3-chip m3-chip-select" aria-label="Routing-Profil">
-          <option value="trekking">Allround</option>
-          <option value="flat">Flach</option>
-          <option value="fastbike">Schnell</option>
-        </select>
+        <button type="button" id="loadAltsChip" class="m3-chip">
+          <span id="loadAltsLabel">🔀 Alternativen</span>
+        </button>
+
+        <!-- Dynamic quick-favorite chips rendered here -->
+        <div id="floatingFavChips" class="floating-fav-inline"></div>
 
         <span id="rampBadge" class="m3-chip m3-chip-info hidden">⛰️ -- %</span>
         <span id="mapPickHint" class="m3-chip m3-chip-pick hidden">Tippe auf Karte</span>
@@ -124,6 +145,9 @@
       </button>
       <button type="button" id="fitBoundsBtn" class="m3-fab" title="Route zentrieren" aria-label="Route zentrieren">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3"/></svg>
+      </button>
+      <button type="button" id="themeFabBtn" class="m3-fab" title="Hell / OLED-Dunkel wechseln" aria-label="Farbschema wechseln">
+        <span id="themeFabIcon">🌙</span>
       </button>
     </div>
 
@@ -178,8 +202,31 @@
 
       <!-- SMOOTH INNER SHEET CONTENT (Only scrolls inside sheet when expanded!) -->
       <div class="bs-scroll-body" id="bsScrollBody">
+        <!-- Route Alternatives Comparison Strip (Shown when alternatives loaded) -->
+        <div id="routeAltsCard" class="m3-card hidden">
+          <div class="m3-card-top">
+            <span class="m3-label">Routen-Varianten vergleichen</span>
+            <span class="m3-subtext" id="routeAltsProfileLabel">Radwege</span>
+          </div>
+          <div id="routeAltsList" class="route-alts-grid"></div>
+        </div>
+
         <!-- Smart Recommendation Banner -->
         <div id="recommendationBanner" class="m3-banner hidden" aria-live="polite"></div>
+
+        <!-- Surface & Road Quietness Card (Komoot-style bar from BRouter WayTags) -->
+        <div id="surfaceCard" class="m3-card surface-card hidden">
+          <div class="m3-card-top">
+            <span class="m3-label">Untergrund &amp; Wege</span>
+            <span class="surface-quiet-pill" id="surfaceQuietBadge">🛡️ --% ruhig</span>
+          </div>
+          <div class="surface-bar" aria-hidden="true">
+            <div class="sbar-paved" id="sbarPaved" style="width: 70%"></div>
+            <div class="sbar-cobble" id="sbarCobble" style="width: 10%"></div>
+            <div class="sbar-gravel" id="sbarGravel" style="width: 20%"></div>
+          </div>
+          <div class="surface-legend" id="surfaceLegend"></div>
+        </div>
 
         <!-- 4 Clean Tonal Pop-up Setting Pills (Google Style) -->
         <div class="m3-tile-grid">
@@ -288,6 +335,137 @@
   </div>
 
   <!-- ==================== MATERIAL 3 MODAL POP-UP SHEETS ==================== -->
+
+  <!-- Sheet 0: Account & Cloud Sync (Optional Firebase Spark) -->
+  <div id="accountSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Konto und Cloud-Sync">
+    <div class="m3-dialog">
+      <div class="m3-dialog-handle" aria-hidden="true"></div>
+      <div class="m3-dialog-head">
+        <h2>Konto &amp; Cloud-Sync</h2>
+        <span class="m3-tonal-badge" id="cloudStateBadge">Lokal</span>
+        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
+      </div>
+      <div class="m3-dialog-body">
+        <!-- Logged Out View -->
+        <div id="authLoggedOutView" class="m3-stack">
+          <p class="m3-subtext">Optional: Melde dich an, um Lieblingsorte, Schnelltouren, Bike-Profile &amp; dein Selbstlernen kostenlos über alle Geräte zu synchronisieren.</p>
+
+          <div class="m3-effort-bar" id="authModeTabs">
+            <button type="button" class="m3-effort-btn active" data-auth-tab="login">Anmelden</button>
+            <button type="button" class="m3-effort-btn" data-auth-tab="signup">Neues Konto</button>
+          </div>
+
+          <div class="m3-group hidden" id="authNameGroup">
+            <label for="authNameInput" class="m3-label">Name (optional)</label>
+            <input type="text" id="authNameInput" class="m3-field" placeholder="z. B. Max" autocomplete="name" />
+          </div>
+
+          <div class="m3-group">
+            <label for="authEmailInput" class="m3-label">E-Mail</label>
+            <input type="email" id="authEmailInput" class="m3-field" placeholder="du@beispiel.de" autocomplete="email" />
+          </div>
+
+          <div class="m3-group">
+            <label for="authPassInput" class="m3-label">Passwort (mind. 6 Zeichen)</label>
+            <input type="password" id="authPassInput" class="m3-field" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+
+          <div id="authErrorBox" class="auth-msg error hidden" role="alert"></div>
+          <div id="authInfoBox" class="auth-msg info hidden" role="status"></div>
+
+          <button type="button" id="authSubmitBtn" class="m3-filled-btn full">Anmelden</button>
+
+          <div class="auth-secondary-row">
+            <button type="button" id="authResetBtn" class="m3-text-btn small">Passwort vergessen?</button>
+            <button type="button" id="authGoogleBtn" class="m3-text-btn small">Mit Google anmelden</button>
+          </div>
+        </div>
+
+        <!-- Logged In View -->
+        <div id="authLoggedInView" class="m3-stack hidden">
+          <div class="account-profile-card">
+            <div class="account-big-avatar" id="accountBigAvatar">O</div>
+            <div class="account-profile-meta">
+              <strong id="accountUserName">Fahrer</strong>
+              <small id="accountUserEmail">--</small>
+              <span class="sync-status-line" id="cloudSyncStatusText">☁️ Cloud verbunden</span>
+            </div>
+          </div>
+
+          <div class="m3-3col">
+            <div class="m3-stat-box"><span>Orte</span><strong id="syncPlacesCount">0</strong></div>
+            <div class="m3-stat-box"><span>Touren</span><strong id="syncToursCount">0</strong></div>
+            <div class="m3-stat-box"><span>Fahrten</span><strong id="syncRidesCount">0</strong></div>
+          </div>
+
+          <button type="button" id="syncNowBtn" class="m3-filled-btn full">Jetzt synchronisieren</button>
+          <button type="button" id="authSignOutBtn" class="m3-list-btn danger-text">Abmelden (lokale Daten behalten)</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sheet 0b: Favorite Places & Custom Quick Tours -->
+  <div id="placesSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Lieblingsorte und Schnelltouren">
+    <div class="m3-dialog">
+      <div class="m3-dialog-handle" aria-hidden="true"></div>
+      <div class="m3-dialog-head">
+        <h2>Orte &amp; Schnelltouren</h2>
+        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
+      </div>
+      <div class="m3-dialog-body">
+        <div class="m3-effort-bar" id="placesModalTabs">
+          <button type="button" class="m3-effort-btn active" data-places-tab="places">⭐ Lieblingsorte</button>
+          <button type="button" class="m3-effort-btn" data-places-tab="tours">⚡ Schnelltouren</button>
+        </div>
+
+        <!-- Tab 1: Lieblingsorte -->
+        <div id="placesTabContent" class="m3-stack">
+          <div id="placesList" class="places-list"></div>
+
+          <div class="m3-tonal-box">
+            <strong>Neuen Lieblingsort anlegen</strong>
+            <div class="icon-picker-row" id="placeIconPicker" role="radiogroup" aria-label="Symbol wählen">
+              <button type="button" class="icon-pick active" data-icon="🏠">🏠</button>
+              <button type="button" class="icon-pick" data-icon="💼">💼</button>
+              <button type="button" class="icon-pick" data-icon="🌲">🌲</button>
+              <button type="button" class="icon-pick" data-icon="🛒">🛒</button>
+              <button type="button" class="icon-pick" data-icon="☕">☕</button>
+              <button type="button" class="icon-pick" data-icon="⚡">⚡</button>
+              <button type="button" class="icon-pick" data-icon="❤️">❤️</button>
+              <button type="button" class="icon-pick" data-icon="📍">📍</button>
+            </div>
+            <input type="text" id="newPlaceNameInput" class="m3-field" placeholder="Name (z. B. Zuhause, Arbeit, Wochenende)…" />
+            <div class="autocomplete-box">
+              <input type="text" id="newPlaceAddrInput" class="m3-field" placeholder="Adresse suchen…" autocomplete="off" />
+              <ul id="newPlaceSuggestions" class="m3-suggestions hidden" role="listbox"></ul>
+            </div>
+            <div class="m3-2col">
+              <button type="button" id="placeUseGpsBtn" class="m3-list-btn compact">📍 Mein GPS</button>
+              <button type="button" id="placeUseDestBtn" class="m3-list-btn compact">🎯 Aktuelles Ziel</button>
+            </div>
+            <button type="button" id="savePlaceBtn" class="m3-filled-btn full">Lieblingsort speichern</button>
+          </div>
+        </div>
+
+        <!-- Tab 2: Schnelltouren -->
+        <div id="toursTabContent" class="m3-stack hidden">
+          <div class="m3-tonal-box">
+            <strong>Aktuelle Route als Schnelltour speichern</strong>
+            <p class="m3-subtext" id="saveTourPreview">München → Tegernsee</p>
+            <input type="text" id="newTourNameInput" class="m3-field" placeholder="Name (z. B. Pendeln Büro, Sonntags-Gravel)…" />
+            <button type="button" id="saveCurrentTourBtn" class="m3-filled-btn full">★ Als Schnelltour speichern</button>
+          </div>
+
+          <div class="m3-card-top">
+            <span class="m3-label">Deine Schnelltouren</span>
+            <button type="button" id="resetDefaultToursBtn" class="m3-text-btn small">Beispiele wiederherstellen</button>
+          </div>
+          <div id="toursList" class="places-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- Sheet 1: Bike & Setup -->
   <div id="bikeSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Bike und Gewicht">
@@ -506,13 +684,26 @@
     <div class="m3-dialog">
       <div class="m3-dialog-handle" aria-hidden="true"></div>
       <div class="m3-dialog-head">
-        <h2>Omnium Range 2.0</h2>
+        <h2>Omnium Range 2.1</h2>
         <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
       </div>
       <div class="m3-dialog-body">
-        <button type="button" id="exportGpxBtn" class="m3-list-btn" disabled>Route &amp; Ladestopps als GPX laden</button>
-        <button type="button" id="openExtMapsMenuBtn" class="m3-list-btn">Ziel in Apple / Google Maps öffnen</button>
-        <a href="../" class="m3-list-btn">Zur klassischen Version 1.0 wechseln</a>
+        <!-- Theme Selector -->
+        <div class="m3-group">
+          <span class="m3-label">Darstellung (OLED-Akku-Sparer)</span>
+          <div class="m3-effort-bar" id="themeModeSelector">
+            <button type="button" class="m3-effort-btn" data-theme-choice="light">☀️ Hell</button>
+            <button type="button" class="m3-effort-btn active" data-theme-choice="auto">🌗 Auto</button>
+            <button type="button" class="m3-effort-btn" data-theme-choice="dark">🌙 OLED</button>
+          </div>
+        </div>
+
+        <button type="button" id="openAccountMenuBtn" class="m3-list-btn">☁️ Konto &amp; Cloud-Sync</button>
+        <button type="button" id="openPlacesMenuBtn" class="m3-list-btn">⭐ Lieblingsorte &amp; Schnelltouren</button>
+        <button type="button" id="exportGpxBtn" class="m3-list-btn" disabled>📥 Route &amp; Ladestopps als GPX laden</button>
+        <button type="button" id="openExtMapsMenuBtn" class="m3-list-btn">🗺️ Ziel in Apple / Google Maps öffnen</button>
+        <button type="button" id="openAboutMenuBtn" class="m3-list-btn">ℹ️ Über, Datenschutz &amp; Unterstützen</button>
+        <a href="../" class="m3-list-btn">↩️ Zur klassischen Version 1.0 wechseln</a>
         <div class="m3-tonal-box">
           <strong>Als App installieren</strong>
           <p class="m3-subtext">iPhone: Safari → Teilen → „Zum Home-Bildschirm“ · Android: Chrome → ⋮ → „App installieren“</p>
@@ -522,7 +713,38 @@
     </div>
   </div>
 
-  <!-- ==================== FULLSCREEN LIVE COCKPIT ==================== -->
+  <!-- Sheet 6: About, Privacy & Support -->
+  <div id="aboutSheet" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-label="Über und Datenschutz">
+    <div class="m3-dialog">
+      <div class="m3-dialog-handle" aria-hidden="true"></div>
+      <div class="m3-dialog-head">
+        <h2>Über &amp; Datenschutz</h2>
+        <button type="button" class="m3-text-btn" data-close-sheet>Fertig</button>
+      </div>
+      <div class="m3-dialog-body">
+        <div class="m3-tonal-box">
+          <strong>Omnium Range 2.1 · DIY E-Cargo</strong>
+          <p class="m3-subtext">Kostenloser Reichweiten-, Radweg-, Gravel- &amp; Live-Cockpit-Planer für E-Lastenräder (kalibriert auf Omnium Mini-Max + Bafang M510 48V).</p>
+        </div>
+
+        <div class="m3-tonal-box hidden" id="supportBox">
+          <strong>☕ Projekt unterstützen</strong>
+          <p class="m3-subtext">Die App ist komplett kostenlos &amp; werbefrei. Wenn sie dir auf deinen Touren hilft, freue ich mich über einen virtuellen Kaffee!</p>
+          <a id="supportLinkBtn" href="#" target="_blank" rel="noopener noreferrer" class="m3-filled-btn full" style="display:flex;align-items:center;justify-content:center;text-decoration:none;">☕ Kaffee spendieren</a>
+        </div>
+
+        <div class="m3-group">
+          <span class="m3-label">Datenschutz (kurz &amp; transparent)</span>
+          <p class="m3-subtext">• <strong>Ohne Konto:</strong> Alle Einstellungen, Orte, Schnelltouren und Fahrten bleiben ausschließlich lokal auf deinem Gerät (localStorage).</p>
+          <p class="m3-subtext">• <strong>Mit optionalem Konto:</strong> Deine E-Mail-Adresse und App-Daten werden über Firebase Authentication &amp; Cloud Firestore (EU-Server) gespeichert und sind per Sicherheitsregel nur für dein eigenes Konto lesbar.</p>
+          <p class="m3-subtext">• <strong>Karten, Routing &amp; Wetter:</strong> Für Adresssuche, Routenberechnung, Wetter und Ladestationen sendet dein Browser Koordinaten direkt an offene Dienste (OpenStreetMap, CyclOSM, OpenTopoMap, BRouter, Photon, Open-Meteo, Overpass). Kein Tracking, keine Werbung.</p>
+        </div>
+        <p class="m3-credit">Open Data: © OpenStreetMap-Mitwirkende (ODbL) · BRouter · Open-Meteo (CC BY 4.0)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== FULLSCREEN LIVE COCKPIT (With OLED Eco-Tacho) ==================== -->
   <div id="cockpitOverlay" class="cockpit-overlay hidden" role="dialog" aria-modal="true" aria-label="Live-Cockpit">
     <div class="cockpit-top">
       <div class="maneuver-box">
@@ -533,19 +755,35 @@
         </div>
       </div>
       <div class="cockpit-top-actions">
+        <button type="button" id="cockpitEcoBtn" class="cockpit-icon-btn" aria-pressed="false" title="OLED Eco-Tacho (spart Handy-Akku)">⚡</button>
         <button type="button" id="cockpitVoiceBtn" class="cockpit-icon-btn" aria-pressed="true" title="Sprache">🔊</button>
         <button type="button" id="cockpitWakePill" class="cockpit-icon-btn" title="Display wach">☀️</button>
         <button type="button" id="closeCockpitBtn" class="cockpit-icon-btn danger" aria-label="Schließen">✕</button>
       </div>
     </div>
 
-    <div class="cockpit-map-wrap">
+    <div class="cockpit-map-wrap" id="cockpitMapWrap">
       <div id="cockpitMap" class="cockpit-map"></div>
       <div class="cockpit-map-float">
         <button type="button" id="cockpitFollowBtn" class="m3-chip active">📍 Folgen</button>
         <button type="button" id="cockpitExtMapsBtn" class="m3-chip">🗺️ Maps</button>
       </div>
       <div id="cockpitStatusToast" class="m3-snackbar cockpit-toast hidden"></div>
+    </div>
+
+    <!-- OLED Pure-Black Eco-Tacho (Saves 25-30% iPhone OLED display battery!) -->
+    <div class="cockpit-eco-view hidden" id="cockpitEcoView">
+      <div class="eco-pill-tag">⚡ OLED Eco-Tacho · Karte pausiert</div>
+      <div class="eco-speed-wrap">
+        <strong id="ecoSpeedBig">0,0</strong>
+        <span>km/h</span>
+      </div>
+      <div class="eco-soc-hero" id="ecoSocHero">
+        <span>Ziel-Akku Prognose</span>
+        <strong id="ecoGoalSocBig">-- %</strong>
+        <small id="ecoRemLine">-- km · Ankunft --</small>
+      </div>
+      <button type="button" id="ecoShowMapBtn" class="eco-toggle-map-btn">🗺️ Karte wieder einblenden</button>
     </div>
 
     <div class="cockpit-deck">
@@ -578,8 +816,9 @@
   </div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="./physics.js?v=204"></script>
-  <script src="./api.js?v=204"></script>
-  <script src="./app.js?v=204"></script>
+  <script type="module" src="./firebase-sync.js?v=210"></script>
+  <script src="./physics.js?v=210"></script>
+  <script src="./api.js?v=210"></script>
+  <script src="./app.js?v=210"></script>
 </body>
 </html>

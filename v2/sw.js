@@ -1,8 +1,9 @@
-const CACHE_NAME = 'omnium-range-v2-app-4';
+const CACHE_NAME = 'omnium-range-v2-app-5';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './styles.css',
+  './firebase-sync.js',
   './physics.js',
   './api.js',
   './app.js',

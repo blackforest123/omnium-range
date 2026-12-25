@@ -119,33 +119,136 @@
     return out;
   }
 
-  async function fetchRoute(startLon, startLat, endLon, endLat, profile) {
-    if (await hasBackend()) {
+  function parseBrouterSurface(messages) {
+    if (!Array.isArray(messages) || messages.length < 2) return null;
+    const header = messages[0];
+    const distIdx = header.indexOf('Distance');
+    const tagsIdx = header.indexOf('WayTags');
+    if (distIdx < 0 || tagsIdx < 0) return null;
+
+    let totalM = 0;
+    let pavedM = 0;
+    let gravelM = 0;
+    let cobbleM = 0;
+    let cyclewayM = 0;
+    let sideRoadM = 0;
+    let mainRoadM = 0;
+
+    for (let i = 1; i < messages.length; i++) {
+      const row = messages[i];
+      const dist = Number(row[distIdx]) || 0;
+      if (dist <= 0) continue;
+      totalM += dist;
+      const tags = String(row[tagsIdx] || '');
+
+      const surfaceMatch = tags.match(/\bsurface=([^\s]+)/);
+      const highwayMatch = tags.match(/\bhighway=([^\s]+)/);
+      const trackMatch = tags.match(/\btracktype=([^\s]+)/);
+      const surface = surfaceMatch ? surfaceMatch[1] : '';
+      const highway = highwayMatch ? highwayMatch[1] : '';
+      const tracktype = trackMatch ? trackMatch[1] : '';
+
+      // Surface classification
+      if (/^(asphalt|concrete|paved|concrete:plates|concrete:lanes|tartan)$/.test(surface)) {
+        pavedM += dist;
+      } else if (/^(paving_stones|sett|cobblestone|unhewn_cobblestone|bricks)$/.test(surface)) {
+        cobbleM += dist;
+      } else if (/^(gravel|fine_gravel|compacted|unpaved|dirt|earth|ground|grass|mud|sand|pebblestone|woodchips|rock)$/.test(surface)) {
+        gravelM += dist;
+      } else if (highway === 'track' || highway === 'path' || highway === 'bridleway') {
+        if (tracktype === 'grade1') pavedM += dist;
+        else gravelM += dist;
+      } else if (/^(cycleway|residential|living_street|tertiary|secondary|primary|unclassified|service|pedestrian|footway)$/.test(highway)) {
+        pavedM += dist;
+      } else {
+        pavedM += dist * 0.65;
+        gravelM += dist * 0.35;
+      }
+
+      // Quietness / road type classification
+      if (
+        /^(cycleway|path|pedestrian|footway|living_street)$/.test(highway) ||
+        tags.includes('bicycle_road=yes') ||
+        tags.includes('cycleway=')
+      ) {
+        cyclewayM += dist;
+      } else if (/^(residential|unclassified|service|track|bridleway)$/.test(highway)) {
+        sideRoadM += dist;
+      } else if (/^(primary|secondary|tertiary|trunk|primary_link|secondary_link)$/.test(highway)) {
+        mainRoadM += dist;
+      } else {
+        sideRoadM += dist;
+      }
+    }
+
+    if (totalM < 50) return null;
+    const pavedPct = Math.round((pavedM / totalM) * 100);
+    const gravelPct = Math.round((gravelM / totalM) * 100);
+    const cobblePct = Math.max(0, 100 - pavedPct - gravelPct);
+    const quietPct = Math.min(100, Math.round(((cyclewayM + sideRoadM) / totalM) * 100));
+    const cyclewayPct = Math.round((cyclewayM / totalM) * 100);
+    const mainRoadPct = Math.max(0, 100 - quietPct);
+
+    // Extra rolling resistance Crr bonus from unpaved / cobble sections
+    const gravelShare = gravelM / totalM;
+    const cobbleShare = cobbleM / totalM;
+    const surfaceCrrDelta = Number((gravelShare * 0.0036 + cobbleShare * 0.0012).toFixed(5));
+
+    return {
+      pavedPct,
+      gravelPct,
+      cobblePct,
+      quietPct,
+      cyclewayPct,
+      mainRoadPct,
+      surfaceCrrDelta,
+    };
+  }
+
+  async function fetchRoute(startLon, startLat, endLon, endLat, profile, alternativeIdx = 0) {
+    if (alternativeIdx === 0 && (await hasBackend())) {
       const r = await fetch(
         `./api/route?start=${encodeURIComponent(`${startLon},${startLat}`)}&end=${encodeURIComponent(`${endLon},${endLat}`)}&profile=${encodeURIComponent(profile)}`
       );
       if (r.ok) return r.json();
     }
 
-    const brouterProfiles = { trekking: 'trekking', flat: 'river', fastbike: 'fastbike' };
-    const bProfile = brouterProfiles[profile] || 'trekking';
+    const brouterProfiles = {
+      safety: 'safety',
+      trekking: 'trekking',
+      gravel: 'gravel',
+      lowtraffic: 'fastbike-lowtraffic',
+      flat: 'river',
+      fastbike: 'fastbike-lowtraffic',
+      mtb: 'mtb',
+    };
+    const bProfile = brouterProfiles[profile] || 'safety';
+    const altIdx = Math.max(0, Math.min(3, Number(alternativeIdx) || 0));
+
     try {
-      const bUrl = `https://brouter.de/brouter?lonlats=${startLon.toFixed(6)},${startLat.toFixed(6)}|${endLon.toFixed(6)},${endLat.toFixed(6)}&profile=${encodeURIComponent(bProfile)}&alternativeidx=0&format=geojson`;
+      const bUrl = `https://brouter.de/brouter?lonlats=${startLon.toFixed(6)},${startLat.toFixed(6)}|${endLon.toFixed(6)},${endLat.toFixed(6)}&profile=${encodeURIComponent(bProfile)}&alternativeidx=${altIdx}&format=geojson`;
       const r = await fetch(bUrl);
       if (r.ok) {
         const geo = await r.json();
-        const coords = geo.features?.[0]?.geometry?.coordinates;
+        const feat = geo.features?.[0];
+        const coords = feat?.geometry?.coordinates;
         if (Array.isArray(coords) && coords.length >= 2) {
           const hasElev = coords.some((c) => typeof c[2] === 'number' && c[2] !== 0);
+          const surface = parseBrouterSurface(feat?.properties?.messages);
           return {
             source: 'brouter',
+            profile: bProfile,
+            alternativeIdx: altIdx,
+            surface,
             coordinates: hasElev ? coords : await enrichElevationDirect(coords),
           };
         }
       }
     } catch {
-      // fall through to OSRM
+      // fall through to OSRM only for primary route
     }
+
+    if (altIdx > 0) return null;
 
     const osrmUrl = `https://routing.openstreetmap.de/routed-bike/route/v1/driving/${startLon.toFixed(6)},${startLat.toFixed(6)};${endLon.toFixed(6)},${endLat.toFixed(6)}?overview=full&geometries=geojson`;
     const r = await fetch(osrmUrl);
@@ -157,6 +260,9 @@
     }
     return {
       source: 'osrm+open-meteo',
+      profile,
+      alternativeIdx: 0,
+      surface: null,
       coordinates: await enrichElevationDirect(coords2d),
     };
   }

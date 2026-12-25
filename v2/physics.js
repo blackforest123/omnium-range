@@ -494,9 +494,12 @@
     const windSpeedMs = (Number(rawConfig.windSpeedKmh) || 0) / 3.6;
     const windFromDeg = Number(rawConfig.windDirectionDeg) || 0;
 
+    const extraSurfaceCrr =
+      rawConfig.tirePreset === 'gravel_wet' ? 0 : Math.max(0, Math.min(0.0045, Number(rawConfig.surfaceCrrDelta) || 0));
+
     const segParams = {
       totalMassKg,
-      crr: tireSpec.crr,
+      crr: tireSpec.crr + extraSurfaceCrr,
       cda: aeroSpec.cda,
       humanPowerW: Number(rawConfig.humanPowerW) || 145,
       cutoffKmh: Number(rawConfig.cutoffKmh) || 25,
